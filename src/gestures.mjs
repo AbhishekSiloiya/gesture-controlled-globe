@@ -30,6 +30,15 @@ export class GlobeController {
     this.pose = null;
   }
 
+  /** Show Earth immediately (used when switching directly into Two-Hand Spin). */
+  showGlobe({ diameter = 0.72, yaw = 0 } = {}) {
+    this.reset();
+    this.state.visible = true;
+    this.state.mode = 'resting';
+    this.state.diameter = diameter;
+    this.state.yaw = yaw;
+  }
+
   step({ timestampMs, width, height, hands }) {
     const state = this.state;
     if (this.previousTime !== null && timestampMs <= this.previousTime) return state;
@@ -120,7 +129,7 @@ export class GlobeController {
 export class AirExploreController {
   constructor(config = settings) {
     this.config = config;
-    this.dragThreshold = 0.028;
+    this.dragThreshold = 0.036;
     this.pointSmoothing = 0.22;
     this.dragSmoothing = 0.34;
     this.reset();

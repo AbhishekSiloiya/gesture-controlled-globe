@@ -17,26 +17,26 @@
 
 body { margin: 0; }
 main {
-  width: min(1320px, 100% - 36px);
+  width: min(1320px, 100% - 32px);
   margin: 0 auto;
-  padding: 24px 0 28px;
+  padding: 14px 0 20px;
 }
 
 .top-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 10px 16px;
+  margin-bottom: 10px;
 }
 h1 {
-  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-size: clamp(1.5rem, 2.8vw, 2.15rem);
   line-height: 1.05;
   letter-spacing: -0.04em;
   margin: 0;
 }
-.subtitle { margin: 6px 0 0; color: var(--muted); font-size: 0.98rem; }
+.subtitle { margin: 3px 0 0; color: var(--muted); font-size: 0.9rem; }
 
 .mode-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 button {
@@ -77,13 +77,13 @@ button.small-btn.active {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 18px;
-  margin-bottom: 14px;
-  padding: 10px 14px;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+  padding: 7px 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 11px;
   background: var(--surface);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
 }
 .hand-profile, .camera-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .profile-chip {
@@ -109,10 +109,11 @@ button.small-btn.active {
 .stage {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 16 / 10;
+  height: clamp(320px, 60vh, 620px);
+  width: 100%;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: radial-gradient(ellipse at 50% 48%, #21375c 0%, #0e1930 52%, #070d19 100%);
+  background: radial-gradient(ellipse at 50% 48%, #162948 0%, #0b1428 56%, #050914 100%);
   touch-action: none;
   user-select: none;
 }
@@ -335,14 +336,14 @@ button.small-btn.active {
 .guide-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  gap: 14px;
   border-top: 1px solid var(--border);
-  margin-top: 22px;
-  padding-top: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
 }
-.guide-grid h2 { margin: 0 0 4px; font-size: 0.95rem; }
-.guide-grid p { margin: 0; font-size: 0.86rem; color: var(--muted); line-height: 1.45; }
-footer { margin-top: 18px; font-size: 0.82rem; color: #90a2c4; }
+.guide-grid h2 { margin: 0 0 3px; font-size: 0.9rem; }
+.guide-grid p { margin: 0; font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+footer { margin-top: 12px; font-size: 0.78rem; color: #90a2c4; }
 
 @media (max-width: 960px) {
   .workspace.has-panel { grid-template-columns: minmax(0, 1fr); }

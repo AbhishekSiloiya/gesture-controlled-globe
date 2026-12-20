@@ -150,7 +150,7 @@ function updateModeButtons() {
   styleSpinBtn.setAttribute('aria-pressed', String(activeMode === 'classic'));
 
   gestureToolbar.hidden = !isCameraMode;
-  recenterBtn.hidden = activeMode === 'classic' || activeMode === 'replay' || calibrating;
+  recenterBtn.hidden = calibrating;
   cameraBtn.textContent = cameraActive ? 'Stop camera' : 'Start camera';
 }
 
@@ -187,6 +187,7 @@ function draw() {
     labels: calibrating ? [] : labels,
     cursor: activeMode === 'air' && !calibrating ? latestCursor : null,
     pulse: elapsed,
+    showStars: activeMode === 'explore' || activeMode === 'replay',
   });
 }
 
@@ -432,9 +433,9 @@ function cameraLoop(now) {
           exploreState.pitch = clamp(exploreState.pitch + res.rotate.dy * 2.6, MIN_PITCH, MAX_PITCH);
         }
 
-        // Two-hand pinch -> smooth zoom in/out!
+        // Two-hand pinch -> generous smooth zoom in/out (28% to 260%)!
         if (res.zoomDelta) {
-          exploreState.diameter = clamp(exploreState.diameter + res.zoomDelta * 1.4, 0.36, 1.15);
+          exploreState.diameter = clamp(exploreState.diameter + res.zoomDelta * 2.2, 0.28, 2.60);
         }
 
         let cursorHint = '';
@@ -564,9 +565,9 @@ function switchMode(next) {
     if (cameraActive) loopRaf = requestAnimationFrame(cameraLoop);
     draw();
   } else if (next === 'classic') {
-    classicController.reset();
-    modeBadge.textContent = cameraActive ? 'Two-Hand Spin · waiting' : 'Two-Hand Spin · starting camera';
-    setStatus('Pinch both hands close→apart to summon Earth; one pinch + two fingers to spin.');
+    classicController.showGlobe({ diameter: 0.78, yaw: exploreState.yaw });
+    modeBadge.textContent = cameraActive ? 'Two-Hand Spin · ready' : 'Two-Hand Spin · starting camera';
+    setStatus('Pinch both hands to resize & move; hold one pinch + swipe left with two fingers to spin.');
     if (cameraActive) loopRaf = requestAnimationFrame(cameraLoop);
     draw();
   }
@@ -600,9 +601,17 @@ cameraBtn.addEventListener('click', () => {
 });
 
 recenterBtn.addEventListener('click', () => {
-  if (activeMode === 'explore' || activeMode === 'air') {
+  closePanel();
+  if (activeMode === 'classic') {
+    classicController.showGlobe({ diameter: 0.78, yaw: initialView.yaw });
+  } else {
+    exploreState.diameter = 0.80;
+    exploreState.x = 0.5;
+    exploreState.y = 0.5;
+    airController.reset();
     animateToLatLon(-24, 145);
   }
+  draw();
 });
 
 btnCalibrate.addEventListener('click', () => {
@@ -696,6 +705,14 @@ canvas.addEventListener('pointercancel', () => {
   pointerId = null;
   canvas.classList.remove('dragging');
 });
+
+canvas.addEventListener('wheel', (e) => {
+  if (activeMode !== 'explore' || !regionsGeoJson) return;
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  exploreState.diameter = clamp(exploreState.diameter * factor, 0.28, 2.60);
+  draw();
+}, { passive: false });
 
 canvas.addEventListener('pointerleave', () => {
   if (pointerDown) return;

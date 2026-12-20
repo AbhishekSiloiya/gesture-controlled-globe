@@ -6,7 +6,7 @@ import {
   CALIBRATION_PRESETS,
   HandCalibrator,
 } from '../src/calibration.mjs';
-import { AirExploreController } from '../src/gestures.mjs';
+import { AirExploreController, GlobeController } from '../src/gestures.mjs';
 import {
   latLonToScreen,
   orientationForLatLon,
@@ -160,4 +160,14 @@ test('AirExploreController separates still-pinch select from drag rotate and han
   assert.ok(z2.zoomDelta > 0);
   const afterZoom = frame([sampleHand('right', 0.75, 0.5, 'open')]);
   assert.equal(afterZoom.select, null);
+});
+
+test('GlobeController.showGlobe displays Earth immediately without requiring summon', () => {
+  const c = new GlobeController();
+  assert.equal(c.state.visible, false);
+  c.showGlobe({ diameter: 0.78, yaw: 0.4 });
+  assert.equal(c.state.visible, true);
+  assert.equal(c.state.mode, 'resting');
+  assert.equal(c.state.diameter, 0.78);
+  assert.equal(c.state.yaw, 0.4);
 });
