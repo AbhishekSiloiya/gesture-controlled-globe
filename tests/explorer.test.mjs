@@ -135,16 +135,29 @@ test('AirExploreController separates still-pinch select from drag rotate and han
   const sel = frame([sampleHand('right', 0.5, 0.5, 'open')]);
   assert.ok(sel.select);
 
-  // Pinch -> drag -> release = rotate, NO select
+  // Pinch -> drag -> release = rotate smoothly with zero initial jump, NO select
   frame([sampleHand('right', 0.4, 0.5, 'pinch')]);
-  const drag = frame([sampleHand('right', 0.6, 0.5, 'pinch')]);
+  const dragStart = frame([sampleHand('right', 0.55, 0.5, 'pinch')]);
+  assert.equal(dragStart.mode, 'rotating');
+  assert.equal(dragStart.rotate.dx, 0); // zero snap on engage
+  const drag = frame([sampleHand('right', 0.65, 0.5, 'pinch')]);
   assert.equal(drag.mode, 'rotating');
   assert.ok(drag.rotate && drag.rotate.dx > 0);
-  assert.equal(frame([sampleHand('right', 0.6, 0.5, 'open')]).select, null);
+  assert.equal(frame([sampleHand('right', 0.65, 0.5, 'open')]).select, null);
 
   // Pinch -> lose hand = cancel, NO select
   frame([sampleHand('right', 0.5, 0.5, 'pinch')]);
   const lost = frame([]);
   assert.equal(lost.mode, 'idle');
   assert.equal(lost.select, null);
+
+  // Two-hand pinch -> reports BOTH pinch rings, zooms smoothly, and never accidentally selects
+  const z1 = frame([sampleHand('left', 0.35, 0.5, 'pinch'), sampleHand('right', 0.65, 0.5, 'pinch')]);
+  assert.equal(z1.mode, 'zooming');
+  assert.equal(z1.pinches.length, 2);
+  const z2 = frame([sampleHand('left', 0.25, 0.5, 'pinch'), sampleHand('right', 0.75, 0.5, 'pinch')]);
+  assert.equal(z2.mode, 'zooming');
+  assert.ok(z2.zoomDelta > 0);
+  const afterZoom = frame([sampleHand('right', 0.75, 0.5, 'open')]);
+  assert.equal(afterZoom.select, null);
 });

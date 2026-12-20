@@ -109,17 +109,20 @@ export class GlobeController {
 }
 
 /**
- * One-hand Air Explorer controller (V1.1 pilot):
- * - Point with index fingertip to move the air cursor.
- * - Pinch and drag beyond dragThreshold to rotate yaw & pitch.
- * - Release pinch without dragging to emit a 'select' action at the cursor position.
- * - Losing the hand cleanly cancels any active grab (no accidental select).
+ * Unified Air Explorer controller:
+ * - Always reports pinch rings for BOTH hands so users get clear visual feedback.
+ * - 1 hand pointing: smoothly moves the air cursor to hover regions.
+ * - 1 hand pinch + move past dragThreshold: grabs and rotates Earth smoothly (natural direction).
+ * - 1 hand quick pinch + release without dragging: emits 'select' at the cursor position.
+ * - 2 hands both pinching: smoothly zooms (deltaGap > 0 zooms in, < 0 zooms out).
+ * - Losing the hand cancels any active grab cleanly (no accidental select).
  */
 export class AirExploreController {
   constructor(config = settings) {
     this.config = config;
-    this.dragThreshold = 0.03;
-    this.smoothing = 0.35;
+    this.dragThreshold = 0.028;
+    this.pointSmoothing = 0.22;
+    this.dragSmoothing = 0.34;
     this.reset();
   }
 
@@ -129,61 +132,107 @@ export class AirExploreController {
 
   reset() {
     this.cursor = { visible: false, x: 0.5, y: 0.5, pinching: false };
+    this.pinchingIds = new Set();
     this.isPinching = false;
     this.grabStart = null;
     this.lastCursor = null;
+    this.lastZoomGap = null;
     this.dragging = false;
+    this.wasZooming = false;
     this.activeHandId = null;
   }
 
   step({ width, height, hands }) {
     const aspect = width / height;
     const c = this.config;
-    const hand = hands.find((h) => h.id === this.activeHandId) ?? hands[0];
 
-    if (!hand) {
+    // Detect pinches on ALL visible hands so both pinch rings are always visible.
+    const pinches = (hands || []).flatMap(({ id, landmarks: p }) => {
+      const palm = Math.max(c.palmFloor, length(p[0], p[9], aspect));
+      const threshold = this.pinchingIds.has(id) ? c.pinchExit : c.pinchEnter;
+      return length(p[4], p[8], aspect) / palm < threshold
+        ? [{ id, ...middle(p[4], p[8]) }]
+        : [];
+    });
+    this.pinchingIds = new Set(pinches.map(({ id }) => id));
+
+    if (!hands || hands.length === 0) {
       // Hand lost — cancel grab cleanly without firing select.
       this.cursor.visible = false;
       this.cursor.pinching = false;
       this.isPinching = false;
       this.grabStart = null;
       this.lastCursor = null;
+      this.lastZoomGap = null;
       this.dragging = false;
+      this.wasZooming = false;
       this.activeHandId = null;
-      return { cursor: { ...this.cursor }, rotate: null, select: null, pinches: [], mode: 'idle' };
+      return { cursor: { ...this.cursor }, rotate: null, zoomDelta: 0, select: null, pinches: [], mode: 'idle' };
     }
 
-    this.activeHandId = hand.id;
-    const p = hand.landmarks;
-    const palm = Math.max(c.palmFloor, length(p[0], p[9], aspect));
-    const ratio = length(p[4], p[8], aspect) / palm;
-    const threshold = this.isPinching ? c.pinchExit : c.pinchEnter;
-    const nowPinching = ratio < threshold;
-    const rawPoint = nowPinching ? middle(p[4], p[8]) : { x: p[8].x, y: p[8].y };
+    // Two-hand pinch -> smooth zoom in/out!
+    if (pinches.length === 2) {
+      const gap = length(pinches[0], pinches[1], aspect);
+      const zoomDelta = this.lastZoomGap === null ? 0 : gap - this.lastZoomGap;
+      this.lastZoomGap = gap;
+      this.isPinching = false;
+      this.grabStart = null;
+      this.lastCursor = null;
+      this.dragging = false;
+      this.wasZooming = true;
+      const center = middle(pinches[0], pinches[1]);
+      this.cursor = { visible: true, x: center.x, y: center.y, pinching: true };
+      return { cursor: { ...this.cursor }, rotate: null, zoomDelta, select: null, pinches, mode: 'zooming' };
+    }
 
-    if (!this.cursor.visible) {
+    this.lastZoomGap = null;
+
+    // Prefer the hand that is currently pinching, otherwise keep tracking the active hand.
+    const hand = (pinches[0] && hands.find((h) => h.id === pinches[0].id))
+      ?? hands.find((h) => h.id === this.activeHandId)
+      ?? hands[0];
+    this.activeHandId = hand.id;
+
+    const nowPinching = this.pinchingIds.has(hand.id);
+    const activePinch = pinches.find((p) => p.id === hand.id);
+    const rawPoint = nowPinching && activePinch
+      ? { x: activePinch.x, y: activePinch.y }
+      : { x: hand.landmarks[8].x, y: hand.landmarks[8].y };
+
+    const alpha = nowPinching ? this.dragSmoothing : this.pointSmoothing;
+    if (!this.cursor.visible || this.wasZooming) {
       this.cursor.x = rawPoint.x;
       this.cursor.y = rawPoint.y;
     } else {
-      this.cursor.x += this.smoothing * (rawPoint.x - this.cursor.x);
-      this.cursor.y += this.smoothing * (rawPoint.y - this.cursor.y);
+      this.cursor.x += alpha * (rawPoint.x - this.cursor.x);
+      this.cursor.y += alpha * (rawPoint.y - this.cursor.y);
     }
     this.cursor.visible = true;
     this.cursor.pinching = nowPinching;
+
+    // Don't accidentally trigger a select right after releasing a two-hand zoom.
+    if (this.wasZooming) {
+      this.wasZooming = nowPinching;
+      this.isPinching = nowPinching;
+      return { cursor: { ...this.cursor }, rotate: null, zoomDelta: 0, select: null, pinches, mode: 'pointing' };
+    }
 
     let rotate = null;
     let select = null;
     let mode = 'pointing';
 
     if (nowPinching && !this.isPinching) {
-      // Pinch started.
       this.grabStart = { x: this.cursor.x, y: this.cursor.y };
       this.lastCursor = { x: this.cursor.x, y: this.cursor.y };
       this.dragging = false;
       mode = 'grabbing';
     } else if (nowPinching && this.isPinching && this.grabStart) {
       const moved = length(this.cursor, this.grabStart, aspect);
-      if (moved >= this.dragThreshold) this.dragging = true;
+      if (!this.dragging && moved >= this.dragThreshold) {
+        this.dragging = true;
+        // Re-anchor lastCursor on drag engage so there is zero initial jump.
+        this.lastCursor = { x: this.cursor.x, y: this.cursor.y };
+      }
       if (this.dragging && this.lastCursor) {
         rotate = {
           dx: this.cursor.x - this.lastCursor.x,
@@ -195,7 +244,6 @@ export class AirExploreController {
       }
       this.lastCursor = { x: this.cursor.x, y: this.cursor.y };
     } else if (!nowPinching && this.isPinching) {
-      // Pinch released.
       if (!this.dragging) {
         select = { x: this.cursor.x, y: this.cursor.y };
       }
@@ -206,7 +254,6 @@ export class AirExploreController {
     }
 
     this.isPinching = nowPinching;
-    const pinches = nowPinching ? [{ id: hand.id, x: this.cursor.x, y: this.cursor.y }] : [];
-    return { cursor: { ...this.cursor }, rotate, select, pinches, mode };
+    return { cursor: { ...this.cursor }, rotate, zoomDelta: 0, select, pinches, mode };
   }
 }

@@ -423,21 +423,44 @@ function cameraLoop(now) {
         draw();
       } else if (activeMode === 'air') {
         const res = airController.step(latestFrame);
-        latestCursor = res.cursor;
         exploreState.pinches = res.pinches;
+
+        // Natural grab direction (same as mouse/touch drag):
+        // move hand right -> globe turns right; move hand down -> globe tilts down.
         if (res.rotate) {
-          exploreState.yaw = wrapYaw(exploreState.yaw - res.rotate.dx * 3.8);
-          exploreState.pitch = clamp(exploreState.pitch - res.rotate.dy * 2.8, MIN_PITCH, MAX_PITCH);
+          exploreState.yaw = wrapYaw(exploreState.yaw + res.rotate.dx * 3.4);
+          exploreState.pitch = clamp(exploreState.pitch + res.rotate.dy * 2.6, MIN_PITCH, MAX_PITCH);
         }
-        if (res.cursor.visible) {
+
+        // Two-hand pinch -> smooth zoom in/out!
+        if (res.zoomDelta) {
+          exploreState.diameter = clamp(exploreState.diameter + res.zoomDelta * 1.4, 0.36, 1.15);
+        }
+
+        let cursorHint = '';
+        if (res.mode === 'zooming') {
+          hoveredRegionId = null;
+          hoverReadout.textContent = `Zoom ${Math.round(exploreState.diameter * 100)}%`;
+          cursorHint = 'Pull apart to zoom in · closer to zoom out';
+        } else if (res.cursor.visible) {
           const hit = normalizedPointToLatLon(res.cursor.x, res.cursor.y);
           const reg = hit ? findRegionAt(regionsGeoJson, hit.lat, hit.lon) : null;
           hoveredRegionId = reg?.selectable ? reg.id : null;
           hoverReadout.textContent = reg ? reg.name : '';
+          if (res.mode === 'rotating') {
+            cursorHint = 'Turning Earth…';
+          } else if (reg?.selectable) {
+            cursorHint = `${reg.name} · quick pinch to open`;
+          } else if (reg) {
+            cursorHint = reg.name;
+          }
         } else {
           hoveredRegionId = null;
           hoverReadout.textContent = '';
         }
+
+        latestCursor = { ...res.cursor, hint: cursorHint };
+
         if (res.select) {
           const hit = normalizedPointToLatLon(res.select.x, res.select.y);
           const reg = hit ? findRegionAt(regionsGeoJson, hit.lat, hit.lon) : null;
@@ -446,8 +469,8 @@ function cameraLoop(now) {
         modeBadge.textContent = `Point & Select · ${res.mode}`;
         setStatus(
           latestFrame.hands.length === 0
-            ? 'Show one hand to move the cursor.'
-            : 'Point to aim, pinch & drag to rotate, release a still pinch to select.',
+            ? 'Show one hand to point, or pinch with both hands to zoom.'
+            : 'Point to aim · Quick pinch to open · Pinch & move to turn · 2-hand pinch to zoom.',
         );
         draw();
       } else if (activeMode === 'classic') {

@@ -212,23 +212,43 @@ export class GlobeRenderer {
       }
     }
 
-    // Draw air cursor (when in air-explore camera mode).
+    // Draw air cursor (when in Point & Select camera mode).
     if (cursor && cursor.visible) {
       const cx = cursor.x * width;
       const cy = cursor.y * height;
-      const r = (cursor.pinching ? 11 : 15) * ratio;
+      const r = (cursor.pinching ? 12 : 16) * ratio;
       context.save();
       context.beginPath();
       context.arc(cx, cy, r, 0, TAU);
-      context.fillStyle = cursor.pinching ? 'rgba(159, 242, 203, 0.35)' : 'rgba(163, 190, 255, 0.2)';
+      context.fillStyle = cursor.pinching ? 'rgba(159, 242, 203, 0.35)' : 'rgba(163, 190, 255, 0.22)';
       context.fill();
       context.strokeStyle = cursor.pinching ? '#9ff2cb' : '#ffffff';
-      context.lineWidth = 2.5 * ratio;
+      context.lineWidth = 2.6 * ratio;
       context.stroke();
       context.beginPath();
       context.arc(cx, cy, 3 * ratio, 0, TAU);
       context.fillStyle = '#ffffff';
       context.fill();
+
+      if (cursor.hint) {
+        context.font = `600 ${Math.round(12.5 * ratio)}px system-ui, sans-serif`;
+        const textW = context.measureText(cursor.hint).width;
+        const padX = 9 * ratio;
+        const boxH = 24 * ratio;
+        const bx = Math.min(width - textW - padX * 2 - 8 * ratio, Math.max(8 * ratio, cx + r + 10 * ratio));
+        const by = Math.max(8 * ratio, cy - boxH / 2);
+        context.fillStyle = 'rgba(8, 14, 28, 0.92)';
+        context.strokeStyle = 'rgba(159, 242, 203, 0.75)';
+        context.lineWidth = 1.4 * ratio;
+        context.beginPath();
+        context.roundRect(bx, by, textW + padX * 2, boxH, 7 * ratio);
+        context.fill();
+        context.stroke();
+        context.fillStyle = '#eef3ff';
+        context.textAlign = 'left';
+        context.textBaseline = 'middle';
+        context.fillText(cursor.hint, bx + padX, by + boxH / 2);
+      }
       context.restore();
     }
 
