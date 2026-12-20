@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Full-screen interactive 3D Globe Explorer with touch, mouse, and calibrated hand-gesture controls.">
+  <meta name="description" content="Full-screen interactive 3D Globe Explorer with country-level selection and hand-gesture controls.">
   <title>Globe Explorer</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -14,31 +14,34 @@
     <canvas id="globe" role="img" aria-label="Interactive 3D Earth globe"></canvas>
   </div>
 
-  <!-- Top HUD -->
+  <!-- Sleek minimal top HUD -->
   <header class="hud-top">
     <div class="hud-brand">
       <h1>Globe Explorer</h1>
+      <div class="gesture-strip" id="gesture-strip" hidden aria-label="Gesture hints">
+        <span>☝ Point</span>
+        <span>◎ Hold 3s</span>
+        <span>👌 Drag</span>
+        <span>👐 Zoom</span>
+      </div>
       <p id="feedback" class="hud-status" role="status">Loading 4K Earth…</p>
     </div>
 
     <div class="hud-actions">
       <div class="pill-group" role="group" aria-label="Interaction mode">
         <button id="mode-explore" type="button" class="hud-btn active" aria-pressed="true">Explore</button>
-        <button id="mode-air" type="button" class="hud-btn" aria-pressed="false" disabled>Camera</button>
-        <button id="replay" type="button" class="hud-btn" disabled>Replay</button>
+        <button id="mode-camera" type="button" class="hud-btn" aria-pressed="false" disabled>Camera</button>
       </div>
       <button id="recenter" type="button" class="hud-btn" title="Reset view and close panel">Reset</button>
       <button id="fullscreen" type="button" class="hud-btn icon-only" title="Toggle fullscreen" aria-label="Toggle fullscreen">⛶</button>
     </div>
   </header>
 
-  <!-- Compact camera sub-toolbar (floats cleanly below top-right only when Camera is active) -->
+  <!-- Minimal camera pill bar (only shown in Camera mode) -->
   <div class="gesture-toolbar" id="gesture-toolbar" hidden>
-    <button id="style-point" type="button" class="chip-btn active" aria-pressed="true">Point &amp; Select</button>
-    <button id="style-spin" type="button" class="chip-btn" aria-pressed="false">Two-Hand Spin</button>
     <span class="profile-chip" id="profile-name">Standard hand</span>
     <button id="btn-calibrate" type="button" class="chip-btn">Map hands</button>
-    <button id="camera" type="button" class="chip-btn primary">Start camera</button>
+    <button id="camera" type="button" class="chip-btn primary">Stop</button>
   </div>
 
   <!-- Floating live hover badge -->
@@ -60,8 +63,8 @@
         <div class="cal-progress-fill" id="cal-progress-fill"></div>
       </div>
       <div class="cal-actions">
-        <button id="btn-preset-child" type="button" class="chip-btn">Child hand preset</button>
-        <button id="btn-preset-default" type="button" class="chip-btn">Standard preset</button>
+        <button id="btn-preset-child" type="button" class="chip-btn">Child hand</button>
+        <button id="btn-preset-default" type="button" class="chip-btn">Standard</button>
         <button id="cal-skip" type="button" class="chip-btn">Skip</button>
         <button id="cal-restart" type="button" class="chip-btn">Restart</button>
       </div>
@@ -78,15 +81,22 @@
     <button type="button" class="region-btn featured" data-region="oceania">Oceania</button>
   </nav>
 
-  <!-- Right-side frosted discovery panel -->
-  <aside class="panel" id="panel" aria-label="Region discovery panel" hidden>
+  <!-- Right-side frosted discovery panel (country details & regional facts) -->
+  <aside class="panel" id="panel" aria-label="Discovery panel" hidden>
     <div class="panel-header">
       <div>
         <p class="panel-eyebrow" id="panel-region">Oceania</p>
         <h2 id="panel-title">From stars to sea</h2>
       </div>
-      <button id="panel-close" type="button" class="icon-btn" aria-label="Close discovery panel">✕</button>
+      <button id="panel-close" type="button" class="icon-btn" aria-label="Close panel">✕</button>
     </div>
+
+    <div class="country-stats" id="country-stats" hidden>
+      <div class="stat"><span class="stat-label">Region</span><strong id="stat-subregion">—</strong></div>
+      <div class="stat"><span class="stat-label">Population</span><strong id="stat-pop">—</strong></div>
+      <div class="stat"><span class="stat-label">Code</span><strong id="stat-iso">—</strong></div>
+    </div>
+
     <p class="panel-hook" id="panel-hook"></p>
 
     <div id="panel-body">
@@ -107,14 +117,15 @@
     </div>
   </aside>
 
-  <!-- Global full-screen air pointer (glides over BOTH the globe and ALL UI buttons) -->
+  <!-- Global full-screen air pointer with 3s circular dwell-to-click ring -->
   <div id="air-cursor" class="air-cursor" hidden aria-hidden="true">
+    <svg class="dwell-ring" viewBox="0 0 48 48">
+      <circle class="dwell-track" cx="24" cy="24" r="20"></circle>
+      <circle class="dwell-progress" id="dwell-progress" cx="24" cy="24" r="20"></circle>
+    </svg>
     <span class="air-cursor-dot"></span>
     <span class="air-cursor-label" id="air-cursor-label" hidden></span>
   </div>
-
-  <!-- Hidden mode-badge reference kept clean inside status flow -->
-  <span id="mode-badge" hidden></span>
 
   <script type="module" src="./src/app.mjs"></script>
 </body>

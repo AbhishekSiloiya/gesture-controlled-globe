@@ -152,6 +152,7 @@ export class GlobeRenderer {
     this.texture = loadedTexture.imageData ?? loadedTexture;
     this.regionMask = regionMask;
     this.geojson = null;
+    this.regionGeojson = null;
     this.stars = createStarfield(160);
     this.glCanvas = document.createElement('canvas');
     this.gl = null;
@@ -159,8 +160,9 @@ export class GlobeRenderer {
     if (!this.gl) this.initFallback2D();
   }
 
-  setGeoJson(geojson) {
+  setGeoJson(geojson, regionGeojson = null) {
     this.geojson = geojson;
+    if (regionGeojson) this.regionGeojson = regionGeojson;
   }
 
   setRegionMask(mask) {
@@ -340,10 +342,10 @@ export class GlobeRenderer {
     );
   }
 
-  /** Draws crisp, infinitely sharp anti-aliased vector borders for one region. */
-  drawRegionVectorOutline(regionId, width, height, state, ratio, strokeStyle, lineWidth) {
-    if (!this.geojson || !regionId) return;
-    const feature = this.geojson.features.find((f) => f.properties.id === regionId);
+  /** Draws crisp, infinitely sharp anti-aliased vector borders for one feature from a GeoJSON collection. */
+  drawFeatureVectorOutline(collection, featureId, width, height, state, ratio, strokeStyle, lineWidth) {
+    if (!collection || !featureId) return;
+    const feature = collection.features.find((f) => f.properties.id === featureId);
     if (!feature) return;
 
     const { context } = this;
@@ -386,10 +388,54 @@ export class GlobeRenderer {
     context.restore();
   }
 
+  /** Draws subtle anti-aliased country border hairlines across the visible hemisphere. */
+  drawSubtleCountryGrid(width, height, state, ratio) {
+    if (!this.geojson?.features) return;
+    const { context } = this;
+    const cx = state.x * width;
+    const cy = state.y * height;
+    const radius = state.diameter * height * 0.5;
+
+    context.save();
+    context.beginPath();
+    context.arc(cx, cy, radius, 0, TAU);
+    context.clip();
+
+    context.beginPath();
+    for (const feature of this.geojson.features) {
+      const geom = feature.geometry;
+      const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+      for (const poly of polygons) {
+        const ring = poly[0];
+        let drawing = false;
+        let prevLon = null;
+        for (let i = 0; i < ring.length; i += 1) {
+          const [lon, lat] = ring[i];
+          const pt = latLonToScreen(lat, lon, width, height, state);
+          if (!pt.visible || (prevLon !== null && Math.abs(lon - prevLon) > 120)) {
+            drawing = false;
+          } else if (!drawing) {
+            context.moveTo(pt.x, pt.y);
+            drawing = true;
+          } else {
+            context.lineTo(pt.x, pt.y);
+          }
+          prevLon = lon;
+        }
+      }
+    }
+    context.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    context.lineWidth = 0.75 * ratio;
+    context.lineJoin = 'round';
+    context.stroke();
+    context.restore();
+  }
+
   render(frame, state, showTracking, options = {}) {
-    const {
+      const {
       selectedRegionId = null,
       hoveredRegionId = null,
+      selectedIsRegion = false,
       markers = [],
       activeMarkerId = null,
       labels = [],
@@ -422,7 +468,9 @@ export class GlobeRenderer {
 
     if (state.visible) {
       const mask = this.regionMask;
-      const selectedCode = mask && selectedRegionId ? mask.idToIndex.get(selectedRegionId) ?? 0 : 0;
+      const selectedCode = mask && selectedRegionId && !selectedIsRegion
+        ? mask.idToIndex.get(selectedRegionId) ?? 0
+        : 0;
       const hoveredCode = mask && hoveredRegionId && hoveredRegionId !== selectedRegionId
         ? mask.idToIndex.get(hoveredRegionId) ?? 0
         : 0;
@@ -433,12 +481,18 @@ export class GlobeRenderer {
         this.drawFallback2DGlobe(width, height, state);
       }
 
-      // Smooth, razor-sharp anti-aliased vector borders (ZERO stair-step pixelation!).
+      // Smooth anti-aliased country borders (subtle atlas lines when zoomed in).
+      if (state.diameter >= 0.85) {
+        this.drawSubtleCountryGrid(width, height, state, ratio);
+      }
+
+      // Razor-sharp Retina vector borders for hovered/selected country (or region dock selection).
       if (hoveredRegionId && hoveredRegionId !== selectedRegionId) {
-        this.drawRegionVectorOutline(hoveredRegionId, width, height, state, ratio, 'rgba(180, 222, 255, 0.72)', 1.6);
+        this.drawFeatureVectorOutline(this.geojson, hoveredRegionId, width, height, state, ratio, 'rgba(185, 226, 255, 0.82)', 1.7);
       }
       if (selectedRegionId) {
-        this.drawRegionVectorOutline(selectedRegionId, width, height, state, ratio, 'rgba(159, 242, 203, 0.92)', 2.4);
+        const col = selectedIsRegion ? (this.regionGeojson ?? this.geojson) : this.geojson;
+        this.drawFeatureVectorOutline(col, selectedRegionId, width, height, state, ratio, 'rgba(159, 242, 203, 0.96)', 2.4);
       }
 
       // Subtle continent labels (e.g., Antarctica).

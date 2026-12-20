@@ -6,7 +6,7 @@ import {
   saveCalibration,
 } from './calibration.mjs';
 import { cameraFrame, loadHandLandmarker } from './camera.mjs';
-import { AirExploreController, GlobeController } from './gestures.mjs';
+import { AirExploreController } from './gestures.mjs';
 import {
   clamp,
   MAX_PITCH,
@@ -18,13 +18,17 @@ import {
 } from './projection.mjs';
 import { buildRegionMask, findRegionAt, getRegionById } from './regions.mjs';
 import { GlobeRenderer, loadGlobeTexture } from './renderer.mjs';
-import { replayFrame } from './replay.mjs';
+
+const DWELL_MS = 3000;
+const DWELL_COOLDOWN_MS = 750;
+const RING_CIRCUMFERENCE = 2 * Math.PI * 20; // r = 20 -> 125.66
 
 const el = (id) => document.getElementById(id);
 const canvas = el('globe');
 const video = el('video');
 const stage = el('stage');
 const feedback = el('feedback');
+const gestureStrip = el('gesture-strip');
 const hoverReadout = el('hover-readout');
 const gestureToolbar = el('gesture-toolbar');
 const profileName = el('profile-name');
@@ -34,12 +38,10 @@ const calProgressFill = el('cal-progress-fill');
 const calProgressBar = calOverlay.querySelector('.cal-progress');
 const airCursorEl = el('air-cursor');
 const airCursorLabel = el('air-cursor-label');
+const dwellProgressEl = el('dwell-progress');
 
 const modeExploreBtn = el('mode-explore');
-const modeAirBtn = el('mode-air');
-const stylePointBtn = el('style-point');
-const styleSpinBtn = el('style-spin');
-const replayBtn = el('replay');
+const modeCameraBtn = el('mode-camera');
 const cameraBtn = el('camera');
 const recenterBtn = el('recenter');
 const fullscreenBtn = el('fullscreen');
@@ -55,6 +57,10 @@ const panelTitle = el('panel-title');
 const panelHook = el('panel-hook');
 const panelBody = el('panel-body');
 const panelClose = el('panel-close');
+const countryStats = el('country-stats');
+const statSubregion = el('stat-subregion');
+const statPop = el('stat-pop');
+const statIso = el('stat-iso');
 const topicTabs = el('topic-tabs');
 const factTopic = el('fact-topic');
 const factPlace = el('fact-place');
@@ -65,18 +71,9 @@ const revealActions = el('reveal-actions');
 const regionButtons = [...document.querySelectorAll('.region-btn')];
 
 const emptyFrame = { timestampMs: 0, width: 1280, height: 720, hands: [] };
-const classicInstructions = {
-  waiting: 'Bring two pinches together.',
-  armed: 'Pull pinches apart to summon Earth.',
-  resizing: 'Move both pinches to resize & reposition Earth.',
-  spinning: 'Swipe left with two fingers to spin faster.',
-  coasting: 'Coasting — pinch with both hands to catch.',
-  resting: 'Pinch both hands to resize, or hold one pinch + two fingers to spin.',
-};
 const labels = [{ text: 'Antarctica', lat: -80, lon: 0 }];
 
 let activeCalibration = loadSavedCalibration() ?? CALIBRATION_PRESETS.default;
-const classicController = new GlobeController(buildCalibratedSettings(activeCalibration));
 const airController = new AirExploreController(buildCalibratedSettings(activeCalibration));
 const calibrator = new HandCalibrator();
 
@@ -93,21 +90,28 @@ const exploreState = {
 
 let renderer;
 let regionsGeoJson = null;
+let countriesGeoJson = null;
 let discoveryById = new Map();
-let activeMode = 'explore'; // 'explore' | 'air' | 'classic' | 'replay'
-let selectedRegionId = null;
-let hoveredRegionId = null;
+let activeMode = 'explore'; // 'explore' | 'camera'
+let selectedId = null;
+let selectedIsRegion = false;
+let selectedRegionKey = null;
+let hoveredCountryId = null;
 let activeFactId = null;
-let hoveredUiEl = null;
 let animatingView = null;
 let pulseStart = performance.now();
+
+// 3-second dwell-to-click state
+let hoveredUiEl = null;
+let dwellStartAt = 0;
+let dwellCooldownUntil = 0;
+let dwellFiredTimeout = 0;
 
 let stream;
 let landmarker;
 let cameraActive = false;
 let cameraGeneration = 0;
 let loopRaf = 0;
-let startedAt = 0;
 let lastVideoTime = -1;
 let latestFrame = emptyFrame;
 let calibrating = false;
@@ -119,6 +123,14 @@ let pointerId = null;
 let pointerStart = null;
 let pointerLast = null;
 let pointerDragged = false;
+
+function formatPopulation(pop) {
+  if (!pop || pop <= 0) return '—';
+  if (pop >= 1_000_000_000) return `${(pop / 1_000_000_000).toFixed(2)}B`;
+  if (pop >= 1_000_000) return `${(pop / 1_000_000).toFixed(1)}M`;
+  if (pop >= 1_000) return `${Math.round(pop / 1_000)}K`;
+  return String(pop);
+}
 
 function setStatus(message) {
   if (statusMessage !== message) {
@@ -132,11 +144,33 @@ function setHoverPill(text) {
   hoverReadout.hidden = !text;
 }
 
-function setAirHoverElement(nextEl) {
+function setDwellRing(progress) {
+  const clamped = clamp(progress, 0, 1);
+  dwellProgressEl.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - clamped));
+}
+
+function resetDwell() {
+  dwellStartAt = 0;
+  setDwellRing(0);
+}
+
+function setAirHoverElement(nextEl, now = performance.now()) {
   if (hoveredUiEl === nextEl) return;
   if (hoveredUiEl) hoveredUiEl.classList.remove('air-hover');
   hoveredUiEl = nextEl;
-  if (hoveredUiEl) hoveredUiEl.classList.add('air-hover');
+  resetDwell();
+  if (hoveredUiEl) {
+    hoveredUiEl.classList.add('air-hover');
+    dwellStartAt = now;
+  }
+}
+
+function flashDwellFired() {
+  airCursorEl.classList.add('dwell-fired');
+  clearTimeout(dwellFiredTimeout);
+  dwellFiredTimeout = setTimeout(() => {
+    airCursorEl.classList.remove('dwell-fired');
+  }, 240);
 }
 
 function hideAirCursor() {
@@ -165,33 +199,25 @@ function updateAirCursorUI(cursor, hint = '') {
 
 function updateProfileUI() {
   profileName.textContent = activeCalibration?.label ?? 'Standard hand';
-  const cfg = buildCalibratedSettings(activeCalibration);
-  classicController.setConfig(cfg);
-  airController.setConfig(cfg);
+  airController.setConfig(buildCalibratedSettings(activeCalibration));
 }
 
 function updateModeButtons() {
-  const isCameraMode = activeMode === 'air' || activeMode === 'classic';
-  for (const [btn, isActive] of [
-    [modeExploreBtn, activeMode === 'explore'],
-    [modeAirBtn, isCameraMode],
-    [replayBtn, activeMode === 'replay'],
-  ]) {
-    btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-pressed', String(isActive));
-  }
-  stylePointBtn.classList.toggle('active', activeMode === 'air');
-  stylePointBtn.setAttribute('aria-pressed', String(activeMode === 'air'));
-  styleSpinBtn.classList.toggle('active', activeMode === 'classic');
-  styleSpinBtn.setAttribute('aria-pressed', String(activeMode === 'classic'));
+  const isCam = activeMode === 'camera';
+  modeExploreBtn.classList.toggle('active', !isCam);
+  modeExploreBtn.setAttribute('aria-pressed', String(!isCam));
+  modeCameraBtn.classList.toggle('active', isCam);
+  modeCameraBtn.setAttribute('aria-pressed', String(isCam));
 
-  gestureToolbar.hidden = !isCameraMode;
+  gestureToolbar.hidden = !isCam;
+  gestureStrip.hidden = !isCam || calibrating;
+  feedback.hidden = isCam && !calibrating;
   recenterBtn.hidden = calibrating;
-  cameraBtn.textContent = cameraActive ? 'Stop camera' : 'Start camera';
+  cameraBtn.textContent = cameraActive ? 'Stop' : 'Start';
 }
 
 function getMarkersForSelection() {
-  const record = selectedRegionId ? discoveryById.get(selectedRegionId) : null;
+  const record = selectedRegionKey ? discoveryById.get(selectedRegionKey) : null;
   if (!record?.facts) return [];
   return record.facts.map((fact) => ({
     id: fact.id,
@@ -201,26 +227,19 @@ function getMarkersForSelection() {
   }));
 }
 
-function currentGlobeState() {
-  return activeMode === 'classic' || activeMode === 'replay'
-    ? classicController.state
-    : exploreState;
-}
-
 function draw() {
   if (!renderer) return;
   const elapsed = (performance.now() - pulseStart) / 1000;
-  const baseState = currentGlobeState();
-  const state = calibrating ? { ...baseState, visible: false, pinches: [] } : baseState;
-  const showTracking = calibrating || activeMode !== 'explore';
-  renderer.render(latestFrame, state, showTracking, {
-    selectedRegionId: calibrating ? null : selectedRegionId,
-    hoveredRegionId: calibrating ? null : hoveredRegionId,
+  const state = calibrating ? { ...exploreState, visible: false, pinches: [] } : exploreState;
+  renderer.render(latestFrame, state, calibrating || activeMode === 'camera', {
+    selectedRegionId: calibrating ? null : selectedId,
+    hoveredRegionId: calibrating ? null : hoveredCountryId,
+    selectedIsRegion,
     markers: calibrating ? [] : getMarkersForSelection(),
     activeMarkerId: calibrating ? null : activeFactId,
     labels: calibrating ? [] : labels,
     pulse: elapsed,
-    showStars: !cameraActive && (activeMode === 'explore' || activeMode === 'replay'),
+    showStars: !cameraActive && activeMode === 'explore',
   });
 }
 
@@ -276,66 +295,106 @@ function renderFact(record, factId) {
   if (activeMode === 'explore') ensureExploreRaf();
 }
 
-function openRegionPanel(regionId, shouldCenter = false) {
-  const featureProps = getRegionById(regionsGeoJson, regionId);
-  if (!featureProps) return;
-  selectedRegionId = regionId;
+function populateDiscoveryFacts(record) {
+  panelBody.hidden = false;
+  topicTabs.innerHTML = '';
+  for (const fact of record.facts) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.role = 'tab';
+    btn.className = 'topic-tab';
+    btn.dataset.factId = fact.id;
+    btn.textContent = fact.topic;
+    btn.addEventListener('click', () => {
+      renderFact(record, fact.id);
+      animateToLatLon(fact.coordinates[1], fact.coordinates[0]);
+    });
+    topicTabs.appendChild(btn);
+  }
+  revealPrompt.textContent = record.reveal.prompt;
+  revealActions.innerHTML = '';
+  for (const target of record.reveal.targets) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip-btn';
+    btn.textContent = target.label;
+    btn.addEventListener('click', () => {
+      const fact = record.facts.find((f) => f.id === target.factId);
+      if (!fact) return;
+      renderFact(record, fact.id);
+      animateToLatLon(fact.coordinates[1], fact.coordinates[0]);
+    });
+    revealActions.appendChild(btn);
+  }
+  renderFact(record, record.facts[0].id);
+}
+
+function highlightRegionButton(regionId) {
   for (const btn of regionButtons) {
     btn.classList.toggle('selected', btn.dataset.region === regionId);
   }
+}
+
+function openCountryPanel(country, shouldCenter = false) {
+  if (!country) return;
+  selectedId = country.id;
+  selectedIsRegion = false;
+  selectedRegionKey = country.regionId;
+  highlightRegionButton(country.regionId);
+
+  panel.hidden = false;
+  panelRegion.textContent = country.continent || 'Country';
+  panelTitle.textContent = country.name;
+  countryStats.hidden = false;
+  statSubregion.textContent = country.subregion || country.continent || '—';
+  statPop.textContent = formatPopulation(country.population);
+  statIso.textContent = country.iso || '—';
+
+  const regionRecord = discoveryById.get(country.regionId);
+  if (regionRecord) {
+    panelHook.textContent = regionRecord.hook;
+    populateDiscoveryFacts(regionRecord);
+  } else {
+    activeFactId = null;
+    panelHook.textContent = `${country.name} is in ${country.subregion || country.continent}. Rich region stories for ${country.continent} are coming next!`;
+    panelBody.hidden = true;
+  }
+
+  if (shouldCenter && country.center) {
+    animateToLatLon(country.center[1], country.center[0]);
+  }
+  setStatus(`${country.name}${country.continent ? ` · ${country.continent}` : ''}`);
+  draw();
+}
+
+function openRegionPanel(regionId, shouldCenter = true) {
+  const featureProps = getRegionById(regionsGeoJson, regionId);
+  if (!featureProps) return;
+  selectedId = regionId;
+  selectedIsRegion = true;
+  selectedRegionKey = regionId;
+  highlightRegionButton(regionId);
+
+  panel.hidden = false;
+  countryStats.hidden = true;
+  panelRegion.textContent = featureProps.name;
 
   const record = discoveryById.get(regionId);
-  panelRegion.textContent = featureProps.name;
-  panel.hidden = false;
-
   if (record) {
     panelTitle.textContent = record.title;
     panelHook.textContent = record.hook;
-    panelBody.hidden = false;
-
-    topicTabs.innerHTML = '';
-    for (const fact of record.facts) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.role = 'tab';
-      btn.className = 'topic-tab';
-      btn.dataset.factId = fact.id;
-      btn.textContent = fact.topic;
-      btn.addEventListener('click', () => {
-        renderFact(record, fact.id);
-        animateToLatLon(fact.coordinates[1], fact.coordinates[0]);
-      });
-      topicTabs.appendChild(btn);
-    }
-
-    revealPrompt.textContent = record.reveal.prompt;
-    revealActions.innerHTML = '';
-    for (const target of record.reveal.targets) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'chip-btn';
-      btn.textContent = target.label;
-      btn.addEventListener('click', () => {
-        const fact = record.facts.find((f) => f.id === target.factId);
-        if (!fact) return;
-        renderFact(record, fact.id);
-        animateToLatLon(fact.coordinates[1], fact.coordinates[0]);
-      });
-      revealActions.appendChild(btn);
-    }
-
-    renderFact(record, record.facts[0].id);
+    populateDiscoveryFacts(record);
     if (shouldCenter) animateToLatLon(record.viewpoint.lat, record.viewpoint.lon);
     setStatus(`${record.name}: ${record.title}`);
   } else {
     activeFactId = null;
-    panelTitle.textContent = 'Coming in Milestone 2';
-    panelHook.textContent = `${featureProps.name} is selectable on the globe! Its five sourced discovery facts are coming next after testing Oceania.`;
+    panelTitle.textContent = 'Coming soon';
+    panelHook.textContent = `Tap any individual country in ${featureProps.name} on the globe to inspect its details! Full discovery stories arrive in Milestone 2.`;
     panelBody.hidden = true;
     if (shouldCenter && featureProps.center) {
       animateToLatLon(featureProps.center[1], featureProps.center[0]);
     }
-    setStatus(`${featureProps.name} selected — full facts arrive in Milestone 2.`);
+    setStatus(`${featureProps.name} · Tap any country for details.`);
   }
   draw();
 }
@@ -343,9 +402,11 @@ function openRegionPanel(regionId, shouldCenter = false) {
 function closePanel() {
   panel.hidden = true;
   activeFactId = null;
-  selectedRegionId = null;
-  for (const btn of regionButtons) btn.classList.remove('selected');
-  setStatus('Drag or pinch to turn Earth · Tap a region to explore.');
+  selectedId = null;
+  selectedIsRegion = false;
+  selectedRegionKey = null;
+  highlightRegionButton(null);
+  setStatus('Drag to turn · Scroll/pinch to zoom · Tap any country.');
   draw();
 }
 
@@ -367,7 +428,6 @@ function normalizedPointToLatLon(nx, ny) {
 }
 
 function findInteractiveAtViewport(vx, vy) {
-  // air-cursor has pointer-events: none so elementFromPoint sees right through it.
   const hit = document.elementFromPoint(vx, vy);
   return hit?.closest('button:not(:disabled), a[href]') ?? null;
 }
@@ -417,25 +477,11 @@ function openCalibration() {
   draw();
 }
 
-function closeCalibration(message = null) {
+function closeCalibration() {
   calibrating = false;
   calOverlay.hidden = true;
   updateModeButtons();
-  if (message) setStatus(message);
   draw();
-}
-
-function replayLoop(now) {
-  const elapsed = Math.min(now - startedAt, 7900);
-  latestFrame = replayFrame(elapsed);
-  classicController.step(latestFrame);
-  setStatus(latestFrame.hint);
-  draw();
-  if (elapsed < 7900 && activeMode === 'replay') {
-    loopRaf = requestAnimationFrame(replayLoop);
-  } else {
-    loopRaf = 0;
-  }
 }
 
 function cameraLoop(now) {
@@ -452,14 +498,14 @@ function cameraLoop(now) {
           activeCalibration = result.profile;
           saveCalibration(activeCalibration);
           updateProfileUI();
-          closeCalibration(`Mapped (${activeCalibration.label}) · Point to click UI or turn Earth!`);
+          closeCalibration();
         }
         draw();
-      } else if (activeMode === 'air') {
+      } else {
         const res = airController.step(latestFrame);
         exploreState.pinches = res.pinches;
 
-        // Check if the hand cursor is pointing at ANY interactive button/tab/link on screen.
+        // Check if cursor is hovering ANY interactive UI button/tab/link.
         let uiTarget = null;
         if (res.cursor.visible && res.mode !== 'zooming' && res.mode !== 'rotating') {
           uiTarget = findInteractiveAtViewport(
@@ -467,67 +513,79 @@ function cameraLoop(now) {
             res.cursor.y * window.innerHeight,
           );
         }
-        setAirHoverElement(uiTarget);
+        setAirHoverElement(uiTarget, now);
 
-        // Only rotate Earth when NOT aiming at a UI button.
+        // Smooth 3-second Dwell-to-Click ring on UI elements!
+        let dwellLabel = '';
+        if (uiTarget && now >= dwellCooldownUntil) {
+          if (!dwellStartAt) dwellStartAt = now;
+          const elapsed = now - dwellStartAt;
+          const progress = elapsed / DWELL_MS;
+          setDwellRing(progress);
+          const secsLeft = Math.max(1, Math.ceil((DWELL_MS - elapsed) / 1000));
+          dwellLabel = `Hold ${secsLeft}s`;
+          if (progress >= 1) {
+            const target = uiTarget;
+            dwellCooldownUntil = now + DWELL_COOLDOWN_MS;
+            resetDwell();
+            flashDwellFired();
+            target.click();
+          }
+        } else {
+          resetDwell();
+        }
+
+        // Only rotate Earth when NOT aiming at a UI element.
         if (res.rotate && !uiTarget) {
           exploreState.yaw = wrapYaw(exploreState.yaw + res.rotate.dx * 3.4);
           exploreState.pitch = clamp(exploreState.pitch + res.rotate.dy * 2.6, MIN_PITCH, MAX_PITCH);
         }
 
-        // Two-hand pinch -> smooth deep zoom (26% to 280%).
+        // Two-hand pinch -> deep smooth zoom (26% to 280%).
         if (res.zoomDelta) {
           exploreState.diameter = clamp(exploreState.diameter + res.zoomDelta * 2.4, 0.26, 2.80);
         }
 
         let cursorHint = '';
         if (res.mode === 'zooming') {
-          hoveredRegionId = null;
+          hoveredCountryId = null;
           setHoverPill(`Zoom ${Math.round(exploreState.diameter * 100)}%`);
           cursorHint = 'Pull apart to zoom in';
         } else if (uiTarget) {
-          hoveredRegionId = null;
+          hoveredCountryId = null;
           setHoverPill('');
-          cursorHint = 'Quick pinch to click';
+          cursorHint = dwellLabel || 'Selected';
         } else if (res.cursor.visible) {
           const hit = normalizedPointToLatLon(res.cursor.x, res.cursor.y);
-          const reg = hit ? findRegionAt(regionsGeoJson, hit.lat, hit.lon) : null;
-          hoveredRegionId = reg?.selectable ? reg.id : null;
-          setHoverPill(reg ? reg.name : '');
-          if (res.mode === 'rotating') cursorHint = 'Turning Earth…';
-          else if (reg?.selectable) cursorHint = `${reg.name} · pinch to open`;
+          const country = hit ? findRegionAt(countriesGeoJson, hit.lat, hit.lon) : null;
+          hoveredCountryId = country?.selectable ? country.id : null;
+          setHoverPill(country ? country.name : '');
+          if (res.mode === 'rotating') cursorHint = 'Turning Earth';
+          else if (country?.selectable) cursorHint = `${country.name} · pinch`;
         } else {
-          hoveredRegionId = null;
+          hoveredCountryId = null;
           setHoverPill('');
         }
 
         updateAirCursorUI(res.cursor, cursorHint);
 
-        // Quick pinch clicks UI buttons OR selects the continent underneath.
+        // Quick pinch still clicks immediately if user doesn't want to wait 3 seconds.
         if (res.select) {
           const targetBtn = findInteractiveAtViewport(
             res.select.x * window.innerWidth,
             res.select.y * window.innerHeight,
           );
           if (targetBtn) {
+            dwellCooldownUntil = now + DWELL_COOLDOWN_MS;
+            resetDwell();
+            flashDwellFired();
             targetBtn.click();
           } else {
             const hit = normalizedPointToLatLon(res.select.x, res.select.y);
-            const reg = hit ? findRegionAt(regionsGeoJson, hit.lat, hit.lon) : null;
-            if (reg?.selectable) openRegionPanel(reg.id, false);
+            const country = hit ? findRegionAt(countriesGeoJson, hit.lat, hit.lon) : null;
+            if (country?.selectable) openCountryPanel(country, false);
           }
         }
-
-        setStatus(
-          latestFrame.hands.length === 0
-            ? 'Show one hand to control screen & globe · 2 hands pinch to zoom.'
-            : 'Point at buttons or land · Quick pinch clicks · Pinch & move turns · 2-hand pinch zooms.',
-        );
-        draw();
-      } else if (activeMode === 'classic') {
-        hideAirCursor();
-        const state = classicController.step(latestFrame);
-        setStatus(classicInstructions[state.mode]);
         draw();
       }
     }
@@ -541,11 +599,11 @@ function cameraLoop(now) {
 async function startCamera() {
   if (cameraActive) return;
   if (!navigator.mediaDevices?.getUserMedia) {
-    setStatus('Camera requires localhost or HTTPS. Explore & Replay work without a camera.');
+    setStatus('Camera requires localhost or HTTPS. Explore mode works without a camera.');
     return;
   }
   const attempt = ++cameraGeneration;
-  setStatus('Allow camera access, then wait for hand tracking to load…');
+  setStatus('Connecting camera & hand tracking…');
   try {
     const opened = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -570,7 +628,6 @@ async function startCamera() {
     lastVideoTime = -1;
     updateModeButtons();
     if (!loadSavedCalibration()) openCalibration();
-    else setStatus('Point to control buttons or Earth · 2-hand pinch to zoom.');
     loopRaf = requestAnimationFrame(cameraLoop);
   } catch (error) {
     if (attempt === cameraGeneration) {
@@ -581,33 +638,24 @@ async function startCamera() {
 }
 
 function switchMode(next) {
-  if (next !== 'air' && next !== 'classic') {
+  if (next === 'explore') {
     stopCamera();
     closeCalibration();
   }
   cancelAnimationFrame(loopRaf);
   loopRaf = 0;
   activeMode = next;
-  hoveredRegionId = null;
+  hoveredCountryId = null;
   setHoverPill('');
   hideAirCursor();
 
   if (next === 'explore') {
-    setStatus('Drag to turn · Scroll/pinch to zoom · Tap a region to explore.');
+    setStatus('Drag to turn · Scroll/pinch to zoom · Tap any country.');
     draw();
-  } else if (next === 'replay') {
-    classicController.reset();
-    startedAt = performance.now();
-    loopRaf = requestAnimationFrame(replayLoop);
-  } else if (next === 'air') {
+  } else {
     airController.reset();
-    setStatus('Point at buttons or land · Quick pinch clicks · Pinch & move turns · 2-hand pinch zooms.');
-    if (cameraActive) loopRaf = requestAnimationFrame(cameraLoop);
-    draw();
-  } else if (next === 'classic') {
-    classicController.showGlobe({ diameter: 0.74, yaw: exploreState.yaw });
-    setStatus('Pinch both hands to resize & move · Hold one pinch + swipe left with two fingers to spin.');
-    if (cameraActive) loopRaf = requestAnimationFrame(cameraLoop);
+    if (!cameraActive) startCamera();
+    else loopRaf = requestAnimationFrame(cameraLoop);
     draw();
   }
   updateModeButtons();
@@ -615,25 +663,13 @@ function switchMode(next) {
 
 // Event wiring
 modeExploreBtn.addEventListener('click', () => switchMode('explore'));
-modeAirBtn.addEventListener('click', () => {
-  switchMode('air');
-  if (!cameraActive) startCamera();
-});
-stylePointBtn.addEventListener('click', () => {
-  switchMode('air');
-  if (!cameraActive) startCamera();
-});
-styleSpinBtn.addEventListener('click', () => {
-  switchMode('classic');
-  if (!cameraActive) startCamera();
-});
-replayBtn.addEventListener('click', () => switchMode('replay'));
+modeCameraBtn.addEventListener('click', () => switchMode('camera'));
 
 cameraBtn.addEventListener('click', () => {
   if (cameraActive) {
     stopCamera();
-    closeCalibration('Camera stopped.');
-    draw();
+    closeCalibration();
+    switchMode('explore');
   } else {
     startCamera();
   }
@@ -641,15 +677,11 @@ cameraBtn.addEventListener('click', () => {
 
 recenterBtn.addEventListener('click', () => {
   closePanel();
-  if (activeMode === 'classic') {
-    classicController.showGlobe({ diameter: 0.74, yaw: initialView.yaw });
-  } else {
-    exploreState.diameter = 0.72;
-    exploreState.x = 0.5;
-    exploreState.y = 0.49;
-    airController.reset();
-    animateToLatLon(-24, 145);
-  }
+  exploreState.diameter = 0.72;
+  exploreState.x = 0.5;
+  exploreState.y = 0.49;
+  airController.reset();
+  animateToLatLon(-24, 145);
   draw();
 });
 
@@ -666,7 +698,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 btnCalibrate.addEventListener('click', () => {
-  if (activeMode === 'explore' || activeMode === 'replay') switchMode('air');
+  if (activeMode !== 'camera') switchMode('camera');
   if (!cameraActive) startCamera().then(() => { if (cameraActive) openCalibration(); });
   else openCalibration();
 });
@@ -674,29 +706,25 @@ btnPresetChild.addEventListener('click', () => {
   activeCalibration = CALIBRATION_PRESETS.child;
   saveCalibration(activeCalibration);
   updateProfileUI();
-  closeCalibration('Child hand preset active · Point to click UI or turn Earth.');
+  closeCalibration();
 });
 btnPresetDefault.addEventListener('click', () => {
   activeCalibration = CALIBRATION_PRESETS.default;
   saveCalibration(activeCalibration);
   updateProfileUI();
-  closeCalibration('Standard hand preset active · Point to click UI or turn Earth.');
+  closeCalibration();
 });
-calSkipBtn.addEventListener('click', () => closeCalibration('Skipped mapping — tap "Map hands" anytime.'));
-calRestartBtn.addEventListener('click', () => openCalibration());
-
+calSkipBtn.addEventListener('click', closeCalibration);
+calRestartBtn.addEventListener('click', openCalibration);
 panelClose.addEventListener('click', closePanel);
 
 for (const btn of regionButtons) {
-  btn.addEventListener('click', () => {
-    if (activeMode === 'classic' || activeMode === 'replay') switchMode('explore');
-    openRegionPanel(btn.dataset.region, true);
-  });
+  btn.addEventListener('click', () => openRegionPanel(btn.dataset.region, true));
 }
 
 // Unified pointer events for Explore mode (mouse, trackpad, touch)
 canvas.addEventListener('pointerdown', (e) => {
-  if (activeMode !== 'explore' || !regionsGeoJson) return;
+  if (activeMode !== 'explore' || !countriesGeoJson) return;
   animatingView = null;
   pointerDown = true;
   pointerId = e.pointerId;
@@ -707,7 +735,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (activeMode !== 'explore' || !regionsGeoJson) return;
+  if (activeMode !== 'explore' || !countriesGeoJson) return;
   if (pointerDown && e.pointerId === pointerId) {
     const totalMove = Math.hypot(e.clientX - pointerStart.x, e.clientY - pointerStart.y);
     if (totalMove > 6) pointerDragged = true;
@@ -726,12 +754,12 @@ canvas.addEventListener('pointermove', (e) => {
   }
 
   const hit = canvasPointToLatLon(e.clientX, e.clientY);
-  const reg = hit ? findRegionAt(regionsGeoJson, hit.lat, hit.lon) : null;
-  const nextHover = reg?.selectable ? reg.id : null;
-  setHoverPill(reg ? reg.name : '');
-  canvas.classList.toggle('pointer-land', Boolean(reg?.selectable));
-  if (nextHover !== hoveredRegionId) {
-    hoveredRegionId = nextHover;
+  const country = hit ? findRegionAt(countriesGeoJson, hit.lat, hit.lon) : null;
+  const nextHover = country?.selectable ? country.id : null;
+  setHoverPill(country ? `${country.name}${country.continent ? ` · ${country.continent}` : ''}` : '');
+  canvas.classList.toggle('pointer-land', Boolean(country?.selectable));
+  if (nextHover !== hoveredCountryId) {
+    hoveredCountryId = nextHover;
     draw();
   }
 });
@@ -742,10 +770,10 @@ canvas.addEventListener('pointerup', (e) => {
   pointerDown = false;
   pointerId = null;
   canvas.classList.remove('dragging');
-  if (!wasDrag && activeMode === 'explore' && regionsGeoJson) {
+  if (!wasDrag && activeMode === 'explore' && countriesGeoJson) {
     const hit = canvasPointToLatLon(e.clientX, e.clientY);
-    const reg = hit ? findRegionAt(regionsGeoJson, hit.lat, hit.lon) : null;
-    if (reg?.selectable) openRegionPanel(reg.id, false);
+    const country = hit ? findRegionAt(countriesGeoJson, hit.lat, hit.lon) : null;
+    if (country?.selectable) openCountryPanel(country, false);
   }
 });
 
@@ -756,7 +784,7 @@ canvas.addEventListener('pointercancel', () => {
 });
 
 canvas.addEventListener('wheel', (e) => {
-  if (activeMode !== 'explore' || !regionsGeoJson) return;
+  if (activeMode !== 'explore' || !countriesGeoJson) return;
   e.preventDefault();
   const factor = e.deltaY < 0 ? 1.12 : 0.89;
   exploreState.diameter = clamp(exploreState.diameter * factor, 0.26, 2.80);
@@ -765,7 +793,7 @@ canvas.addEventListener('wheel', (e) => {
 
 canvas.addEventListener('pointerleave', () => {
   if (pointerDown) return;
-  hoveredRegionId = null;
+  hoveredCountryId = null;
   setHoverPill('');
   canvas.classList.remove('pointer-land');
   draw();
@@ -774,7 +802,6 @@ canvas.addEventListener('pointerleave', () => {
 new ResizeObserver(draw).observe(stage);
 window.addEventListener('pagehide', stopCamera);
 
-// Boot with crisp 4K Earth texture (fallback to bundled 2K texture if needed)
 async function loadBestTexture() {
   try {
     return await loadGlobeTexture(new URL('../assets/earth-4k.jpg', import.meta.url));
@@ -784,24 +811,27 @@ async function loadBestTexture() {
 }
 
 try {
-  const [texture, geoRes, oceaniaRes] = await Promise.all([
+  const [texture, regionsRes, countriesRes, oceaniaRes] = await Promise.all([
     loadBestTexture(),
     fetch(new URL('../data/geography/regions.geojson', import.meta.url)),
+    fetch(new URL('../data/geography/countries.geojson', import.meta.url)),
     fetch(new URL('../data/discovery/regions/oceania.json', import.meta.url)),
   ]);
-  if (!geoRes.ok) throw new Error('Could not load regions.geojson');
+  if (!regionsRes.ok) throw new Error('Could not load regions.geojson');
+  if (!countriesRes.ok) throw new Error('Could not load countries.geojson');
   if (!oceaniaRes.ok) throw new Error('Could not load oceania.json');
-  regionsGeoJson = await geoRes.json();
+  regionsGeoJson = await regionsRes.json();
+  countriesGeoJson = await countriesRes.json();
   const oceania = await oceaniaRes.json();
   discoveryById.set(oceania.id, oceania);
 
-  const regionMask = buildRegionMask(regionsGeoJson, 1024, 512);
-  renderer = new GlobeRenderer(canvas, texture, regionMask);
-  renderer.setGeoJson(regionsGeoJson);
+  const countryMask = buildRegionMask(countriesGeoJson, 1024, 512);
+  renderer = new GlobeRenderer(canvas, texture, countryMask);
+  renderer.setGeoJson(countriesGeoJson, regionsGeoJson);
   updateProfileUI();
   updateModeButtons();
-  [modeAirBtn, replayBtn].forEach((btn) => { btn.disabled = false; });
-  setStatus('Drag to turn · Scroll/pinch to zoom · Tap a region to explore.');
+  modeCameraBtn.disabled = false;
+  setStatus('Drag to turn · Scroll/pinch to zoom · Tap any country.');
   draw();
 } catch (error) {
   setStatus(`Could not initialize Globe Explorer. ${error.message}`);

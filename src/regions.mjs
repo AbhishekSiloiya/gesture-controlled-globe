@@ -66,9 +66,6 @@ export function buildRegionMask(geojson, maskWidth = 1024, maskHeight = 512) {
     idToIndex.set(feature.properties.id, code);
     const color = `rgb(${code}, 0, 0)`;
     ctx.fillStyle = color;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
     const geom = feature.geometry;
     const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
     for (const poly of polygons) {
@@ -83,8 +80,6 @@ export function buildRegionMask(geojson, maskWidth = 1024, maskHeight = 512) {
         ctx.closePath();
       }
       ctx.fill('evenodd');
-      // Seal tiny 1px seams between adjacent country polygons inside the same region.
-      ctx.stroke();
     }
   });
 

@@ -98,24 +98,41 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
   pointer-events: auto;
 }
 .hud-brand {
-  padding: 9px 14px;
-  border-radius: 14px;
+  padding: 7px 13px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--glass);
   backdrop-filter: blur(14px);
-  max-width: min(520px, 68vw);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: min(640px, 68vw);
 }
 .hud-brand h1 {
   margin: 0;
-  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  font-size: 0.98rem;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1;
+  white-space: nowrap;
+}
+.gesture-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(164, 194, 245, 0.28);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #dce8ff;
+  white-space: nowrap;
 }
 .hud-status {
-  margin: 3px 0 0;
-  font-size: 0.8rem;
+  margin: 0;
+  font-size: 0.76rem;
   color: var(--muted);
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
 .hud-actions {
@@ -154,14 +171,14 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
 /* Floating compact camera toolbar */
 .gesture-toolbar {
   position: fixed;
-  top: 72px;
+  top: 66px;
   right: 16px;
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
+  padding: 5px 7px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--glass-strong);
@@ -271,6 +288,35 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
   border-radius: 999px;
   font-size: 0.95rem;
 }
+.country-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 4px;
+}
+.stat {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(5, 10, 22, 0.58);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.stat strong {
+  font-size: 0.86rem;
+  color: #eef4ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .panel-hook {
   margin: 10px 0 14px;
   font-size: 1rem;
@@ -392,37 +438,57 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
 }
 .cal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
-/* Global full-screen air cursor (works over buttons, tabs, panels, and globe!) */
+/* Global full-screen air pointer with 3s circular dwell-to-click ring */
 .air-cursor {
   position: fixed;
   top: 0;
   left: 0;
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
   border-radius: 50%;
-  border: 2.5px solid #ffffff;
-  background: rgba(163, 190, 255, 0.2);
-  box-shadow: 0 0 18px rgba(159, 242, 203, 0.35);
   pointer-events: none;
   z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: width 0.1s ease, height 0.1s ease, margin 0.1s ease, background 0.1s ease, border-color 0.1s ease;
 }
-.air-cursor.pinching {
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
-  border-color: var(--accent);
-  background: rgba(159, 242, 203, 0.42);
+.dwell-ring {
+  position: absolute;
+  inset: 0;
+  width: 48px;
+  height: 48px;
+  transform: rotate(-90deg);
+}
+.dwell-track {
+  fill: rgba(163, 190, 255, 0.14);
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 2.5;
+  transition: fill 0.1s ease, stroke 0.1s ease;
+}
+.dwell-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 125.66;
+  stroke-dashoffset: 125.66;
+  filter: drop-shadow(0 0 6px rgba(159, 242, 203, 0.75));
+}
+.air-cursor.pinching .dwell-track {
+  fill: rgba(159, 242, 203, 0.35);
+  stroke: var(--accent);
+}
+.air-cursor.dwell-fired .dwell-track {
+  fill: rgba(159, 242, 203, 0.6);
+  stroke: #ffffff;
 }
 .air-cursor-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #ffffff;
+  position: relative;
 }
 .air-cursor-label {
   position: absolute;

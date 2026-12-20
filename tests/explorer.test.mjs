@@ -22,6 +22,9 @@ const geojson = JSON.parse(
 const oceania = JSON.parse(
   fs.readFileSync(new URL('../data/discovery/regions/oceania.json', import.meta.url), 'utf8'),
 );
+const countries = JSON.parse(
+  fs.readFileSync(new URL('../data/geography/countries.geojson', import.meta.url), 'utf8'),
+);
 
 test('projection round-trips lat/lon across hemispheres and the antimeridian', () => {
   const cases = [
@@ -170,4 +173,26 @@ test('GlobeController.showGlobe displays Earth immediately without requiring sum
   assert.equal(c.state.mode, 'resting');
   assert.equal(c.state.diameter, 0.78);
   assert.equal(c.state.yaw, 0.4);
+});
+
+test('Natural Earth countries lookup resolves individual countries with metadata', () => {
+  assert.equal(countries.features.length, 177);
+  const aus = findRegionAt(countries, -25.3, 134.0);
+  assert.equal(aus?.name, 'Australia');
+  assert.equal(aus?.regionId, 'oceania');
+  assert.ok(aus?.population > 10_000_000);
+
+  const ind = findRegionAt(countries, 22.0, 78.9);
+  assert.equal(ind?.name, 'India');
+  assert.equal(ind?.regionId, 'asia');
+
+  const nz = findRegionAt(countries, -41.3, 174.8);
+  assert.equal(nz?.name, 'New Zealand');
+  assert.equal(nz?.regionId, 'oceania');
+
+  const ant = findRegionAt(countries, -80, 0);
+  assert.equal(ant?.regionId, 'antarctica');
+  assert.equal(ant?.selectable, false);
+
+  assert.equal(findRegionAt(countries, 0, -140), null);
 });
