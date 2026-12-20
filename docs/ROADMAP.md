@@ -2,6 +2,8 @@
 
 This file tracks every phase of **Gesture Globe** and is kept in sync between GitHub (`AbhishekSiloiya/gesture-controlled-globe`) and the Google Drive project folder.
 
+- **Live HTTPS URL:** [https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)
+
 ## Dual-Sync Workflow (GitHub + Google Drive)
 - **GitHub** (`Source/`): code source of truth, version history, tags, automated tests (`npm test`), and `docs/`.
 - **Google Drive** (parent project folder): shared workspace, product brief, synced `README.md` / `ROADMAP.md`, and tagged ZIP snapshots after each milestone.

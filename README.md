@@ -2,6 +2,7 @@
 
 An interactive 3D Earth built for children and families to explore with **touch/mouse** or **calibrated hand gestures**, plus a camera-free replay.
 
+- **Live app (HTTPS, works everywhere incl. tablets & phones):** [https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)
 - **GitHub repo:** [AbhishekSiloiya/gesture-controlled-globe](https://github.com/AbhishekSiloiya/gesture-controlled-globe)
 - **Roadmap & phase sync:** [ROADMAP.md](./docs/ROADMAP.md)
 - **Product brief:** [PRODUCT_BRIEF.md](./docs/PRODUCT_BRIEF.md)
@@ -19,10 +20,8 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in Chrome or Edge.
 
 ## Interaction modes
 
-1. **Explore (default):** Drag to rotate east–west or north–south. Tap or click any continent/region on the globe — or use the 6 quick-jump buttons below the stage. **Oceania** has the complete Milestone 1 discovery panel (5 sourced facts, place pins, and **Try it** reveal prompts).
-2. **Air Explorer (camera):** One-hand air cursor. Point to aim, pinch & drag to rotate Earth, and release a still pinch over land to open the region panel. Losing the hand cancels any active grab cleanly.
-3. **Classic Gestures (camera):** Original v0.1.0 two-hand experience. Pinch both hands close→apart to summon & resize; hold one pinch and swipe left with two fingers to spin, coast, and catch.
-4. **Replay (no camera):** 8-second synthetic landmark demonstration of summon, resize, spin, coast, and catch.
+1. **Explore (default):** Drag to rotate east–west or north–south, scroll/pinch to zoom (26%–280%), and tap any of **177 countries** (or use the 6 region quick-jump buttons). **Oceania** has the complete Milestone 1 discovery panel (5 sourced facts, place pins, and **Try it** reveal prompts).
+2. **Camera:** Hand-gesture control across the entire screen. Point to move the cursor, **hold 3 seconds** over any button/tab/close icon to click with the circular green progress ring (or quick-pinch to click immediately), pinch & drag on open Earth to turn it, and **pinch with both hands** to zoom in and out.
 
 ## Hand-mapping calibration onboarding
 
@@ -42,9 +41,9 @@ Zero dependencies — requires Node.js 20+:
 npm test
 ```
 
-Currently runs **13 automated tests** covering:
+Currently runs **15 automated tests** covering:
 - Projection round-trip math (`latLonToScreen` ↔ `screenToLatLon`), hemisphere culling, and `±180°` seam handling
-- Natural Earth 1:110m region lookup (continents, Oceania islands, ocean misses, Antarctica non-selectable flag)
+- Natural Earth 1:110m region **and 177-country** lookup (Australia, India, New Zealand, Antarctica, ocean misses)
 - Oceania discovery JSON schema & source URL validation
 - `HandCalibrator` adaptation for smaller hands
 - `AirExploreController` point/select/drag/hand-loss behavior
