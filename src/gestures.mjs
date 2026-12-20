@@ -18,6 +18,10 @@ export class GlobeController {
     this.reset();
   }
 
+  setConfig(nextConfig) {
+    this.config = nextConfig;
+  }
+
   reset() {
     this.state = { mode: 'waiting', visible: false, x: 0.5, y: 0.5, diameter: 0.25, yaw: 0, speed: 0, pinches: [] };
     this.pinching = new Set();
@@ -101,5 +105,108 @@ export class GlobeController {
       state.mode = 'resting';
     }
     return state;
+  }
+}
+
+/**
+ * One-hand Air Explorer controller (V1.1 pilot):
+ * - Point with index fingertip to move the air cursor.
+ * - Pinch and drag beyond dragThreshold to rotate yaw & pitch.
+ * - Release pinch without dragging to emit a 'select' action at the cursor position.
+ * - Losing the hand cleanly cancels any active grab (no accidental select).
+ */
+export class AirExploreController {
+  constructor(config = settings) {
+    this.config = config;
+    this.dragThreshold = 0.03;
+    this.smoothing = 0.35;
+    this.reset();
+  }
+
+  setConfig(nextConfig) {
+    this.config = nextConfig;
+  }
+
+  reset() {
+    this.cursor = { visible: false, x: 0.5, y: 0.5, pinching: false };
+    this.isPinching = false;
+    this.grabStart = null;
+    this.lastCursor = null;
+    this.dragging = false;
+    this.activeHandId = null;
+  }
+
+  step({ width, height, hands }) {
+    const aspect = width / height;
+    const c = this.config;
+    const hand = hands.find((h) => h.id === this.activeHandId) ?? hands[0];
+
+    if (!hand) {
+      // Hand lost — cancel grab cleanly without firing select.
+      this.cursor.visible = false;
+      this.cursor.pinching = false;
+      this.isPinching = false;
+      this.grabStart = null;
+      this.lastCursor = null;
+      this.dragging = false;
+      this.activeHandId = null;
+      return { cursor: { ...this.cursor }, rotate: null, select: null, pinches: [], mode: 'idle' };
+    }
+
+    this.activeHandId = hand.id;
+    const p = hand.landmarks;
+    const palm = Math.max(c.palmFloor, length(p[0], p[9], aspect));
+    const ratio = length(p[4], p[8], aspect) / palm;
+    const threshold = this.isPinching ? c.pinchExit : c.pinchEnter;
+    const nowPinching = ratio < threshold;
+    const rawPoint = nowPinching ? middle(p[4], p[8]) : { x: p[8].x, y: p[8].y };
+
+    if (!this.cursor.visible) {
+      this.cursor.x = rawPoint.x;
+      this.cursor.y = rawPoint.y;
+    } else {
+      this.cursor.x += this.smoothing * (rawPoint.x - this.cursor.x);
+      this.cursor.y += this.smoothing * (rawPoint.y - this.cursor.y);
+    }
+    this.cursor.visible = true;
+    this.cursor.pinching = nowPinching;
+
+    let rotate = null;
+    let select = null;
+    let mode = 'pointing';
+
+    if (nowPinching && !this.isPinching) {
+      // Pinch started.
+      this.grabStart = { x: this.cursor.x, y: this.cursor.y };
+      this.lastCursor = { x: this.cursor.x, y: this.cursor.y };
+      this.dragging = false;
+      mode = 'grabbing';
+    } else if (nowPinching && this.isPinching && this.grabStart) {
+      const moved = length(this.cursor, this.grabStart, aspect);
+      if (moved >= this.dragThreshold) this.dragging = true;
+      if (this.dragging && this.lastCursor) {
+        rotate = {
+          dx: this.cursor.x - this.lastCursor.x,
+          dy: this.cursor.y - this.lastCursor.y,
+        };
+        mode = 'rotating';
+      } else {
+        mode = 'grabbing';
+      }
+      this.lastCursor = { x: this.cursor.x, y: this.cursor.y };
+    } else if (!nowPinching && this.isPinching) {
+      // Pinch released.
+      if (!this.dragging) {
+        select = { x: this.cursor.x, y: this.cursor.y };
+      }
+      this.grabStart = null;
+      this.lastCursor = null;
+      this.dragging = false;
+      mode = 'pointing';
+    }
+
+    this.isPinching = nowPinching;
+    const pinches = nowPinching ? [{ id: hand.id, x: this.cursor.x, y: this.cursor.y }] : [];
+    return { cursor: { ...this.cursor }, rotate, select, pinches, mode };
   }
 }

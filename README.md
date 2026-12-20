@@ -1,83 +1,77 @@
-# Gesture Globe
+# Gesture Globe Explorer
 
-An executable prototype for the webcam-controlled Earth in Chris Oh's reel. This project uses a browser camera, MediaPipe and a locally rendered, shaded 3D globe. The camera-free replay runs through the same gesture controller using synthetic landmarks. [Reference reel](https://www.instagram.com/reel/DgeOqvHK7aJ/) · [Reference implementation](https://github.com/chrisoh-zip/3d-globe)
+An interactive 3D Earth built for children and families to explore with **touch/mouse** or **calibrated hand gestures**, plus a camera-free replay.
 
-## Run
+- **GitHub repo:** [AbhishekSiloiya/gesture-controlled-globe](https://github.com/AbhishekSiloiya/gesture-controlled-globe)
+- **Roadmap & phase sync:** [ROADMAP.md](./docs/ROADMAP.md)
+- **Product brief:** [PRODUCT_BRIEF.md](./docs/PRODUCT_BRIEF.md)
+- **Input register:** [INPUTS.md](./INPUTS.md)
 
-1. Download the versioned ZIP from the project folder in Drive and extract it.
-2. Open a terminal in the extracted `gesture-controlled-globe` folder and start the local server.
+## Quick start
 
-   macOS or Linux
-
-   ```sh
-   python3 -m http.server 8000 --bind 127.0.0.1
-   ```
-
-   Windows PowerShell
-
-   ```powershell
-   py -3 -m http.server 8000 --bind 127.0.0.1
-   ```
-
-3. Open [localhost:8000](http://127.0.0.1:8000/) in Chrome or Edge. Click **Play replay** for an eight-second camera-free demonstration. Use **Start camera** for live tracking and allow browser camera access. The live mode downloads the pinned MediaPipe module, WebAssembly and model. The Earth image and replay are bundled.
-4. When finished, choose **Stop camera**. Stop the local server with **Ctrl+C**.
-
-The Drive folder stores the source package and operating documents. The extracted project runs from localhost on a laptop. All frame processing happens in the browser. The app has no microphone input, recording, upload or backend.
-
-## Input flow
-
-```mermaid
-flowchart TD
-    cam["Webcam frame"] --> model["MediaPipe hand landmarks"]
-    replay["Synthetic replay"] --> frame["Frame contract"]
-    model --> frame
-    config["Gesture settings"] --> logic["Gesture controller"]
-    frame --> logic
-    logic --> overlay["Globe and skeleton overlay"]
-    texture["Earth texture"] --> overlay
-```
-
-See [INPUTS.md](./INPUTS.md) for the input contract, dependencies, configuration and validation.
-
-## Verify
-
-Run `npm test` with Node.js 20+ to check the gesture engine and camera input mapping. No npm install is needed for these tests. Then select **Play replay** and check summon, resize, spin, coast and catch in that order. For the live acceptance run, stand in even light with both hands fully in frame, repeat the same sequence, then select **Stop camera** and check that the camera indicator turns off.
-
-If the replay works and the live mode fails, check browser camera permission and access to the MediaPipe URLs in the input register. If the globe fails to summon, enable **Show tracking** and confirm that both rings appear when you pinch. The default close-then-apart gesture uses distance scaled to frame height.
-
-## GitHub handoff
-
-Drive is the project workspace and versioned download location. After connecting a repository, use GitHub as the code source of truth and publish tested ZIP snapshots to Drive. Keep local recordings and credentials outside Git.
-
-Create an empty private repository in the intended GitHub account or organisation. In the extracted project folder, replace `<repository-url>` with its actual HTTPS or SSH URL before running these commands.
+Start a local server from the `Source/` (or extracted repo) folder:
 
 ```sh
-git init -b main
-git add .
-git diff --cached --check
-git commit -m "Initial Gesture Globe prototype"
-git remote add origin <repository-url>
-git push -u origin main
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-The ZIP contains the full source tree and `.gitignore`. Review the first commit before pushing. For subsequent releases, tag the tested commit, export a ZIP and use the tag in the filename.
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in Chrome or Edge.
+
+## Interaction modes
+
+1. **Explore (default):** Drag to rotate east–west or north–south. Tap or click any continent/region on the globe — or use the 6 quick-jump buttons below the stage. **Oceania** has the complete Milestone 1 discovery panel (5 sourced facts, place pins, and **Try it** reveal prompts).
+2. **Air Explorer (camera):** One-hand air cursor. Point to aim, pinch & drag to rotate Earth, and release a still pinch over land to open the region panel. Losing the hand cancels any active grab cleanly.
+3. **Classic Gestures (camera):** Original v0.1.0 two-hand experience. Pinch both hands close→apart to summon & resize; hold one pinch and swipe left with two fingers to spin, coast, and catch.
+4. **Replay (no camera):** 8-second synthetic landmark demonstration of summon, resize, spin, coast, and catch.
+
+## Hand-mapping calibration onboarding
+
+Because children and adults have different hand sizes and arm spans, gesture mode includes a **3-step hand calibration wizard** (plus one-click presets for **Smaller hand** and **Standard**):
+
+1. **Open hand:** measures palm size so thresholds scale to your hand.
+2. **Pinch:** measures your comfortable pinch ratio to reduce missed or accidental pinches.
+3. **Reach:** adapts summon/resize distances to a comfortable two-hand span.
+
+Profiles are saved locally in `localStorage` so you can switch or recalibrate anytime.
+
+## Run tests
+
+Zero dependencies — requires Node.js 20+:
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
-git archive --format=zip --prefix=gesture-controlled-globe/ --output=gesture-controlled-globe-v0.1.0.zip v0.1.0
+npm test
 ```
 
-## Project files
+Currently runs **13 automated tests** covering:
+- Projection round-trip math (`latLonToScreen` ↔ `screenToLatLon`), hemisphere culling, and `±180°` seam handling
+- Natural Earth 1:110m region lookup (continents, Oceania islands, ocean misses, Antarctica non-selectable flag)
+- Oceania discovery JSON schema & source URL validation
+- `HandCalibrator` adaptation for smaller hands
+- `AirExploreController` point/select/drag/hand-loss behavior
+- Existing v0.1.0 `GlobeController` gesture & camera-adapter suite
+
+## Project structure
 
 | Path | Purpose |
 | --- | --- |
-| `index.html`, `styles.css` | Browser controls, status and camera stage |
-| `config.mjs` | Gesture tuning and smoothing |
-| `src/camera.mjs` | MediaPipe loading and mirrored frame mapping |
-| `src/gestures.mjs` | Shared controller for camera and replay |
-| `src/renderer.mjs` | Orthographic sphere projection and hand overlay |
-| `src/replay.mjs` | Synthetic sample frames for the no-camera demo |
-| `src/app.mjs` | App startup, frame loops and camera shutdown |
-| `assets/earth.jpg` | 2048 × 1024 Earth texture |
-| `tests/gestures.test.mjs` | Automated controller and input tests |
+| `index.html`, `styles.css` | Explorer layout, responsive discovery panel, gesture toolbar, calibration overlay |
+| `config.mjs` | Default gesture tuning & smoothing constants |
+| `src/app.mjs` | Mode switching, pointer/touch handling, panel logic, camera & calibration loops |
+| `src/projection.mjs` | Shared orthographic projection (`yaw` + `pitch`, forward & inverse) |
+| `src/regions.mjs` | GeoJSON point-in-polygon lookup & offscreen region-ID mask baker |
+| `src/renderer.mjs` | Dynamic 3D sphere renderer, region highlighting, place pins, Antarctica label, air cursor, hand skeleton |
+| `src/calibration.mjs` | 3-step hand calibration wizard, child/standard presets, `localStorage` persistence |
+| `src/gestures.mjs` | `GlobeController` (Classic) and `AirExploreController` (1-hand point/pinch/drag/select) |
+| `src/camera.mjs` | Pinned MediaPipe Tasks Vision loader & mirrored frame adapter |
+| `src/replay.mjs` | Synthetic hand-landmark replay frames |
+| `data/geography/regions.geojson` | Simplified Natural Earth 1:110m multipolygons (7 regions) |
+| `data/discovery/regions/oceania.json` | Oceania discovery content (5 sourced facts + reveal prompt) |
+| `assets/earth.jpg`, `assets/manifest.json` | NASA Blue Marble 2048×1024 texture & asset credits/licence manifest |
+| `docs/` | Synced `ROADMAP.md` and `PRODUCT_BRIEF.md` |
+| `tests/` | `gestures.test.mjs` and `explorer.test.mjs` |
+
+## Credits & privacy
+
+- **Earth imagery:** NASA Earth Observatory — February Blue Marble: Next Generation (public domain).
+- **Geography:** Natural Earth 1:110m Admin 0 Countries (public domain).
+- **Privacy:** All webcam processing happens locally in the browser. No recordings, uploads, microphone access, or backend.

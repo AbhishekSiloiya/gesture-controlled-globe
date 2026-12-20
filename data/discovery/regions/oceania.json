@@ -1,0 +1,70 @@
+{
+  "id": "oceania",
+  "name": "Oceania",
+  "title": "From stars to sea",
+  "hook": "What connects a star cluster, an earth oven and a coral reef?",
+  "status": "ready",
+  "viewpoint": {
+    "lat": -25,
+    "lon": 148
+  },
+  "reveal": {
+    "prompt": "Find Aotearoa New Zealand for the star story. Then find Australia's north-east coast for the reef story.",
+    "targets": [
+      { "factId": "oceania-culture", "label": "Find Matariki (Aotearoa New Zealand)" },
+      { "factId": "oceania-wildlife", "label": "Find the Great Barrier Reef" }
+    ]
+  },
+  "facts": [
+    {
+      "id": "oceania-language",
+      "topic": "Language",
+      "placeName": "Aotearoa New Zealand",
+      "coordinates": [174.78, -41.29],
+      "text": "In te reo Māori, kia ora is a way to say hello. It can also mean thank you.",
+      "sourceLabel": "Te Aka Māori Dictionary",
+      "sourceUrl": "https://maoridictionary.co.nz/search?keywords=kia+ora",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "oceania-culture",
+      "topic": "Culture",
+      "placeName": "Aotearoa New Zealand",
+      "coordinates": [174.76, -36.85],
+      "text": "In Aotearoa New Zealand, the appearance of the Matariki star cluster in midwinter marks the start of a new year for many Māori.",
+      "sourceLabel": "Manatū Taonga",
+      "sourceUrl": "https://www.mch.govt.nz/engagement-maori/matariki",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "oceania-food",
+      "topic": "Food",
+      "placeName": "Rotorua, Aotearoa New Zealand",
+      "coordinates": [176.25, -38.14],
+      "text": "A hāngī is a traditional Māori way to cook food using heated stones in an earth oven.",
+      "sourceLabel": "Te Ara",
+      "sourceUrl": "https://teara.govt.nz/en/maori-foods-kai-maori/page-2",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "oceania-wildlife",
+      "topic": "Wildlife",
+      "placeName": "Great Barrier Reef, Australia",
+      "coordinates": [146.5, -18.2],
+      "text": "Green sea turtles use parts of Australia's Great Barrier Reef for feeding and nesting.",
+      "sourceLabel": "Smithsonian Ocean",
+      "sourceUrl": "https://ocean.si.edu/ocean-life/invertebrates/great-barrier-reef-australia",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "oceania-climate",
+      "topic": "Climate",
+      "placeName": "Darwin, Australia",
+      "coordinates": [130.84, -12.46],
+      "text": "Darwin, in northern Australia, is warm for much of the year and has a wet season and a dry season.",
+      "sourceLabel": "Bureau of Meteorology",
+      "sourceUrl": "https://www.bom.gov.au/resources/learn-and-explore/climate-knowledge-centre/australian-climate-zones",
+      "reviewedOn": "2026-12-20"
+    }
+  ]
+}

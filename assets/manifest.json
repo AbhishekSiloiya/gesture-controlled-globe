@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0-milestone1",
+  "assets": [
+    {
+      "id": "earth-blue-marble",
+      "path": "assets/earth.jpg",
+      "type": "image/jpeg",
+      "dimensions": "2048x1024",
+      "alt": "Equirectangular satellite map of Earth showing continents and oceans.",
+      "credit": "NASA Earth Observatory — February Blue Marble: Next Generation",
+      "sourceUrl": "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/",
+      "licence": "Public domain (NASA)"
+    },
+    {
+      "id": "regions-natural-earth-110m",
+      "path": "data/geography/regions.geojson",
+      "type": "application/geo+json",
+      "alt": "Simplified world continent and region multipolygons.",
+      "credit": "Natural Earth 1:110m Admin 0 Countries",
+      "sourceUrl": "https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/",
+      "licence": "Public domain (Natural Earth)"
+    }
+  ]
+}
