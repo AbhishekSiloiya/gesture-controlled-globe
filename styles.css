@@ -1,0 +1,72 @@
+* { box-sizing: border-box; }
+
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #ecf1fd;
+  background: #0b1020;
+  font-synthesis: none;
+}
+
+body { margin: 0; }
+main { width: min(1050px, 100% - 48px); margin: 0 auto; padding: 38px 0 26px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+h1 { font-size: clamp(2rem, 4.4vw, 3.35rem); line-height: 1; letter-spacing: -.055em; margin: 0; }
+p { margin: 0; color: #bdc8e0; line-height: 1.5; }
+header p { margin-top: 10px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+button {
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  padding: 10px 14px;
+  background: #18233a;
+  border: 1px solid #3c517a;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover:enabled { background: #263758; }
+button.primary { background: #9ff2cb; color: #0d261d; border-color: #9ff2cb; }
+button.primary:hover:enabled { background: #c2ffe2; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid #c2ffe2; outline-offset: 4px; }
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #2a3c62;
+  border-radius: 14px;
+  background-color: #0a1528;
+  background-image: radial-gradient(ellipse at 48% 48%, #253b5d 0%, #101c32 48%, #090f1b 100%);
+}
+
+.stage video, .stage canvas { position: absolute; width: 100%; height: 100%; inset: 0; }
+.stage video { object-fit: fill; transform: scaleX(-1); }
+.stage canvas { pointer-events: none; }
+.stage-label {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 10px;
+  border: 1px solid #7185a8;
+  border-radius: 6px;
+  color: #fff;
+  background: #0b1326e8;
+  font-size: .82rem;
+}
+
+.below { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding: 12px 0 16px; }
+.below label { display: flex; gap: 8px; align-items: center; font-size: .9rem; }
+.below input { accent-color: #9ff2cb; }
+.gestures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; border-top: 1px solid #2a3c62; padding-top: 18px; }
+.gestures h2 { margin: 0 0 5px; font-size: .95rem; }
+.gestures p, footer { font-size: .85rem; }
+footer { color: #a3b2ce; margin-top: 20px; }
+
+@media (max-width: 600px) {
+  main { width: calc(100% - 32px); padding-top: 28px; }
+  .gestures { grid-template-columns: 1fr; gap: 12px; }
+}

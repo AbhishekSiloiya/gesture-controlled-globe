@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A 3D globe controlled by hand gestures, with a camera-free replay.">
+  <title>Gesture Globe</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Gesture Globe</h1>
+        <p>Summon, resize and spin Earth with your hands.</p>
+      </div>
+      <div class="actions" aria-label="Input controls">
+        <button id="replay" type="button" class="primary" disabled>Play replay</button>
+        <button id="camera" type="button" disabled>Start camera</button>
+        <button id="reset" type="button" disabled>Reset</button>
+      </div>
+    </header>
+    <section aria-label="Globe viewer">
+      <div class="stage">
+        <video id="video" muted playsinline hidden></video>
+        <canvas id="globe" role="img" aria-label="Earth globe and hand-landmark overlay"></canvas>
+        <div class="stage-label" id="mode">Preview</div>
+      </div>
+      <div class="below">
+        <p id="feedback" role="status">Loading Earth texture…</p>
+        <label><input id="tracking" type="checkbox" checked> Show tracking</label>
+      </div>
+    </section>
+    <section class="gestures" aria-label="Gesture guide">
+      <div><h2>Summon and resize</h2><p>Pinch on both hands. Bring them together, then pull apart.</p></div>
+      <div><h2>Spin</h2><p>Hold one pinch. Raise two fingers on your other hand and swipe left.</p></div>
+      <div><h2>Coast and catch</h2><p>Release to coast. Pinch with both hands again to catch.</p></div>
+    </section>
+    <footer>Earth imagery courtesy of NASA Earth Observatory.</footer>
+  </main>
+  <script type="module" src="./src/app.mjs"></script>
+</body>
+</html>
