@@ -4,7 +4,8 @@ An interactive 3D Earth built for children and families to explore with **touch/
 
 - **Live app (HTTPS, works everywhere incl. tablets & phones):** [https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)
 - **GitHub repo:** [AbhishekSiloiya/gesture-controlled-globe](https://github.com/AbhishekSiloiya/gesture-controlled-globe)
-- **Roadmap & phase sync:** [ROADMAP.md](./docs/ROADMAP.md)
+- **Roadmap & next phases:** [ROADMAP.md](./docs/ROADMAP.md)
+- **Key learnings & bug log:** [LEARNINGS.md](./docs/LEARNINGS.md)
 - **Product brief:** [PRODUCT_BRIEF.md](./docs/PRODUCT_BRIEF.md)
 - **Input register:** [INPUTS.md](./INPUTS.md)
 

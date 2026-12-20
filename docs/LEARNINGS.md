@@ -1,0 +1,32 @@
+# Engineering & UX Learnings (v0.1.0 → v1.0.0-m1.2)
+
+Key discoveries, bugs caught during real webcam testing, and architectural decisions from bringing **Globe Explorer** to its first live HTTPS baseline ([https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)).
+
+## What changed from the original plan
+
+| Area | Original plan | Final v1.0.0-m1.2 baseline | Why |
+| --- | --- | --- | --- |
+| Selection granularity | 6 continents only | **177 individual countries** + 6 region quick-jump buttons | Kids want to point directly at India, Japan, Australia, UK, Brazil — not just a whole continent. |
+| Globe renderer | 2D software canvas (`384×384`, 2K texture) | **WebGL Retina shader** (`4096×2048` NASA Blue Marble + lifted ocean blues + Fresnel halo) | Software raster looked blurry/pixelated at close zoom and dark oceans swallowed coastlines on a TV. |
+| Region/country outlines | Mask edge check in shader | **Anti-aliased Retina vector borders** drawn from GeoJSON | Shader `isEdge` on a `1024×512` ID mask created jagged staircase seams inside Asia when zoomed in. |
+| Hand UI selection | Pinch-click only | **3-second circular dwell-to-click ring** + optional instant quick pinch | Holding a finger steady over a button with a visible radial timer is far easier and less tiring for kids than pinching accurately in mid-air. |
+| Interaction modes | 4 modes (`Explore`, `Air Explorer`, `Classic Gestures`, `Replay`) | **2 modes (`Explore`, `Camera`)** | Fewer modes = instant understanding. `Replay` and `Two-Hand Spin` added clutter and confused first-time users. |
+| Layout | Boxed stage with header/toolbar/footer | **Full-bleed `100vw × 100dvh` stage** with frosted glass HUD pills | Gives maximum focus to Earth and works cleanly on laptops, tablets, and TVs without scrolling. |
+| Hosting | Local Python server & Drive ZIPs | **Public GitHub Pages (HTTPS)** + Drive doc/ZIP sync | HTTPS enables webcam permissions natively on tablets and phones anywhere, with zero local setup. |
+
+## Bugs caught & solved during live testing
+
+1. **CSS `[hidden]` overridden by `display: grid`:** `.calibration-overlay` stayed stuck on screen even after completing step 3 or clicking Skip. Fixed globally with `[hidden] { display: none !important; }`.
+2. **Calibration overlay hid the user's hands:** A full-screen blurred veil + globe drawn behind it blocked webcam feedback. Fixed by docking a slim non-blocking card at the bottom and hiding the globe during the 3-step hand mapping.
+3. **Inverted air-drag direction:** Moving a pinching hand down tilted Earth up (both `yaw` and `pitch` signs were flipped relative to mouse/touch drag). Fixed to match natural grabbing physics (`+dx`, `+dy`).
+4. **Missing second-hand pinch ring & zoom:** `AirExploreController` only returned one pinch point. Updated to detect pinches on all visible hands, draw both glowing rings, and seamlessly switch to two-hand zoom (`26%–280%`).
+5. **WebGL `LINEAR` filtering on integer ID masks:** Interpolating between region codes `0` and `2` produced phantom `1` slices along coastlines. Kept `u_mask` strictly `GL_NEAREST` for clean interior tinting while drawing sharp borders as vectors.
+6. **Natural Earth ray-casting wrap bug:** Unwrapping polygon vertices relative to a distant query longitude made Mexico City match Asia. Simplified `pointInRing` to standard ray-casting on Natural Earth's pre-split `[-180, 180]` rings.
+7. **GitHub Pages `.nojekyll` & zsh deploy gotchas:** Added `.nojekyll` so `.mjs` and `.geojson` assets deploy untouched; enabled Pages on a public repo so free HTTPS works across devices.
+
+## Principles for next phases
+
+- **Keep camera interaction effortless for kids:** Prefer large floating targets, dwell rings, and calm smoothing over complex multi-finger chords.
+- **Test locally before pushing:** Run `npm test` (`15/15` passing) and verify with real webcam lighting before tagging a release.
+- **Stay zero-build & lightweight:** Vanilla ES modules + WebGL keep GitHub Pages deployment instant and offline-friendly.
+- **Maintain dual sync:** Every milestone updates GitHub (`main` + tag) and mirrors `README.md`, `ROADMAP.md`, and `LEARNINGS.md` to Google Drive.
