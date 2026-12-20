@@ -22,11 +22,9 @@ uniform float u_yaw;
 uniform float u_pitch;
 uniform sampler2D u_earth;
 uniform sampler2D u_mask;
-uniform vec2 u_maskSize;
 uniform float u_hasMask;
 uniform float u_selectedCode;
 uniform float u_hoveredCode;
-uniform float u_zoom;
 
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
@@ -38,15 +36,14 @@ float maskCode(vec2 uv) {
 void main() {
   vec2 topDown = vec2(gl_FragCoord.x, u_resolution.y - gl_FragCoord.y);
   vec2 d = (topDown - u_center) / max(1.0, u_radius);
-  // Flip Y so +1 is North/top on screen.
   vec2 p = vec2(d.x, -d.y);
   float r2 = dot(p, p);
   float r = sqrt(max(r2, 0.0));
 
   // Soft outer atmospheric halo beyond the limb.
   if (r > 1.0) {
-    float glow = exp(-max(0.0, r - 1.0) * 14.0) * 0.48;
-    vec3 haloColor = vec3(0.32, 0.68, 1.0) * glow;
+    float glow = exp(-max(0.0, r - 1.0) * 12.0) * 0.55;
+    vec3 haloColor = vec3(0.30, 0.68, 1.0) * glow;
     gl_FragColor = vec4(haloColor, glow);
     return;
   }
@@ -65,50 +62,36 @@ void main() {
   vec2 uv = vec2(fract(lon / TAU + 0.5 - u_yaw / TAU), clamp(0.5 - lat / PI, 0.0005, 0.9995));
   vec3 tex = texture2D(u_earth, uv).rgb;
 
-  // Sun lighting + subtle ocean specular + atmospheric Fresnel rim.
-  vec3 sunDir = normalize(vec3(-0.44, 0.40, 0.80));
+  // Lift very dark NASA Blue Marble oceans into rich sapphire blue so continents pop cleanly.
+  float isOcean = smoothstep(0.01, 0.12, tex.b - max(tex.r, tex.g * 0.9));
+  vec3 oceanLift = mix(tex, max(tex, vec3(0.05, 0.19, 0.42)) * 1.18, isOcean * 0.72);
+
+  // Balanced studio + sunlight shading so the night side stays readable and vibrant for kids.
+  vec3 sunDir = normalize(vec3(-0.36, 0.34, 0.87));
   vec3 viewDir = vec3(0.0, 0.0, 1.0);
   float ndl = max(0.0, dot(normal, sunDir));
-  float shade = 0.24 + ndl * 0.90;
+  float shade = 0.48 + pow(ndl, 0.88) * 0.66;
 
-  // Heuristic ocean mask from Blue Marble RGB so water catches a soft glint.
-  float isOcean = smoothstep(0.02, 0.14, tex.b - max(tex.r, tex.g * 0.92));
   vec3 halfVec = normalize(sunDir + viewDir);
-  float spec = pow(max(0.0, dot(normal, halfVec)), 36.0) * isOcean * 0.34;
+  float spec = pow(max(0.0, dot(normal, halfVec)), 32.0) * isOcean * 0.28;
 
-  // Subtle brightening and crisp coastline contrast for Earth texture.
-  vec3 color = tex * shade + vec3(0.88, 0.95, 1.0) * spec;
+  vec3 color = oceanLift * shade + vec3(0.86, 0.95, 1.0) * spec;
 
-  // Region highlight + crisp border glow from the baked ID mask.
+  // Subtle interior-only region tint (sharp coastlines are drawn as smooth Retina vectors on top).
   if (u_hasMask > 0.5 && (u_selectedCode > 0.5 || u_hoveredCode > 0.5)) {
     float code = maskCode(uv);
-    float eps = clamp(1.15 / max(1.0, u_zoom), 0.7, 1.4);
-    vec2 stepUv = vec2(eps / u_maskSize.x, eps / u_maskSize.y);
-    float n1 = maskCode(uv + vec2(stepUv.x, 0.0));
-    float n2 = maskCode(uv - vec2(stepUv.x, 0.0));
-    float n3 = maskCode(uv + vec2(0.0, stepUv.y));
-    float n4 = maskCode(uv - vec2(0.0, stepUv.y));
-
     if (u_selectedCode > 0.5 && abs(code - u_selectedCode) < 0.4) {
-      bool isEdge = abs(n1 - u_selectedCode) > 0.4 || abs(n2 - u_selectedCode) > 0.4 ||
-                    abs(n3 - u_selectedCode) > 0.4 || abs(n4 - u_selectedCode) > 0.4;
-      color = isEdge
-        ? mix(color, vec3(0.62, 0.95, 0.80), 0.92)
-        : mix(color, vec3(0.30, 0.92, 0.74), 0.30);
+      color = mix(color, vec3(0.28, 0.94, 0.72), 0.26);
     } else if (u_hoveredCode > 0.5 && abs(code - u_hoveredCode) < 0.4) {
-      bool isEdge = abs(n1 - u_hoveredCode) > 0.4 || abs(n2 - u_hoveredCode) > 0.4 ||
-                    abs(n3 - u_hoveredCode) > 0.4 || abs(n4 - u_hoveredCode) > 0.4;
-      color = isEdge
-        ? mix(color, vec3(0.76, 0.92, 1.0), 0.82)
-        : mix(color, vec3(0.34, 0.62, 0.98), 0.22);
+      color = mix(color, vec3(0.42, 0.74, 1.0), 0.20);
     }
   }
 
-  // Atmospheric Fresnel rim glow.
-  float rim = pow(1.0 - z, 3.2) * (0.35 + 0.65 * ndl);
-  color += vec3(0.24, 0.60, 1.0) * rim * 0.95;
+  // Atmospheric Fresnel limb glow.
+  float rim = pow(1.0 - z, 3.0) * (0.45 + 0.55 * ndl);
+  color += vec3(0.24, 0.64, 1.0) * rim * 0.92;
 
-  // Anti-aliased silhouette edge.
+  // Anti-aliased outer sphere edge.
   float edge = 1.0 - smoothstep(1.0 - 2.2 / max(10.0, u_radius), 1.0, r);
   gl_FragColor = vec4(color * edge, edge);
 }
@@ -126,8 +109,7 @@ function compileShader(gl, type, source) {
   return shader;
 }
 
-function createStarfield(count = 130) {
-  // Deterministic pseudo-random stars so they never flicker between resizes.
+function createStarfield(count = 160) {
   const stars = [];
   let seed = 4217;
   const rand = () => {
@@ -138,8 +120,8 @@ function createStarfield(count = 130) {
     stars.push({
       x: rand(),
       y: rand(),
-      size: 0.6 + rand() * 1.3,
-      alpha: 0.16 + rand() * 0.42,
+      size: 0.6 + rand() * 1.4,
+      alpha: 0.14 + rand() * 0.48,
     });
   }
   return stars;
@@ -169,17 +151,21 @@ export class GlobeRenderer {
     this.earthImage = loadedTexture.image ?? null;
     this.texture = loadedTexture.imageData ?? loadedTexture;
     this.regionMask = regionMask;
-    this.stars = createStarfield(130);
-
-    // Try WebGL for razor-sharp Retina hardware-filtered Earth rendering.
+    this.geojson = null;
+    this.stars = createStarfield(160);
     this.glCanvas = document.createElement('canvas');
     this.gl = null;
     this.initWebGL();
+    if (!this.gl) this.initFallback2D();
+  }
 
-    // Always keep a clean 2D fallback ready in case WebGL is unavailable.
-    if (!this.gl) {
-      this.initFallback2D();
-    }
+  setGeoJson(geojson) {
+    this.geojson = geojson;
+  }
+
+  setRegionMask(mask) {
+    this.regionMask = mask;
+    if (this.gl) this.uploadMaskTexture(mask);
   }
 
   initWebGL() {
@@ -211,7 +197,6 @@ export class GlobeRenderer {
       gl.enableVertexAttribArray(aPos);
       gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-      // Upload Earth texture with hardware linear filtering & horizontal repeat.
       const earthTex = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, earthTex);
@@ -220,8 +205,7 @@ export class GlobeRenderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      const source = this.earthImage ?? this.texture;
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.earthImage ?? this.texture);
 
       this.gl = gl;
       this.program = program;
@@ -235,11 +219,9 @@ export class GlobeRenderer {
         pitch: gl.getUniformLocation(program, 'u_pitch'),
         earth: gl.getUniformLocation(program, 'u_earth'),
         mask: gl.getUniformLocation(program, 'u_mask'),
-        maskSize: gl.getUniformLocation(program, 'u_maskSize'),
         hasMask: gl.getUniformLocation(program, 'u_hasMask'),
         selectedCode: gl.getUniformLocation(program, 'u_selectedCode'),
         hoveredCode: gl.getUniformLocation(program, 'u_hoveredCode'),
-        zoom: gl.getUniformLocation(program, 'u_zoom'),
       };
       gl.uniform1i(this.uniforms.earth, 0);
       gl.uniform1i(this.uniforms.mask, 1);
@@ -283,21 +265,16 @@ export class GlobeRenderer {
         const r2 = x * x + y * y;
         if (r2 >= 1) continue;
         const z = Math.sqrt(1 - r2);
-        const light = Math.max(0, -0.44 * x + 0.40 * y + 0.80 * z);
+        const light = Math.max(0, -0.36 * x + 0.34 * y + 0.87 * z);
         this.pixels.push({
           to: (row * size + col) * 4,
           x, y, z,
-          light: 0.24 + light * 0.90,
-          rim: (1 - z) ** 3 * (0.35 + light * 0.65),
+          light: 0.48 + light * 0.66,
+          rim: (1 - z) ** 3 * (0.45 + light * 0.55),
           alpha: Math.min(1, (1 - r2) * size / 3) * 255,
         });
       }
     }
-  }
-
-  setRegionMask(mask) {
-    this.regionMask = mask;
-    if (this.gl) this.uploadMaskTexture(mask);
   }
 
   drawWebGLGlobe(width, height, state, selectedCode, hoveredCode) {
@@ -316,19 +293,14 @@ export class GlobeRenderer {
     gl.uniform1f(this.uniforms.yaw, state.yaw);
     gl.uniform1f(this.uniforms.pitch, state.pitch ?? 0.15);
     gl.uniform1f(this.uniforms.hasMask, this.maskTex && this.regionMask ? 1 : 0);
-    if (this.regionMask) {
-      gl.uniform2f(this.uniforms.maskSize, this.regionMask.width, this.regionMask.height);
-    }
     gl.uniform1f(this.uniforms.selectedCode, selectedCode);
     gl.uniform1f(this.uniforms.hoveredCode, hoveredCode);
-    gl.uniform1f(this.uniforms.zoom, state.diameter);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.context.drawImage(this.glCanvas, 0, 0, width, height);
   }
 
-  drawFallback2DGlobe(width, height, state, selectedCode, hoveredCode) {
+  drawFallback2DGlobe(width, height, state) {
     const { data, width: textureWidth, height: textureHeight } = this.texture;
-    const mask = this.regionMask;
     const output = this.image.data;
     const pitch = state.pitch ?? 0.15;
     const sinP = Math.sin(pitch);
@@ -337,7 +309,6 @@ export class GlobeRenderer {
     const invTau = 1 / TAU;
     const invPi = 1 / Math.PI;
     const texMaxRow = textureHeight - 1;
-    const maskMaxRow = mask ? mask.height - 1 : 0;
 
     for (let i = 0; i < this.pixels.length; i += 1) {
       const px = this.pixels[i];
@@ -352,28 +323,14 @@ export class GlobeRenderer {
       const v = Math.min(texMaxRow, Math.max(0, Math.floor(vNorm * textureHeight)));
       const from = (v * textureWidth + Math.floor(u * textureWidth)) * 4;
 
-      let r = data[from] * px.light + px.rim * 22;
-      let g = data[from + 1] * px.light + px.rim * 96;
-      let b = data[from + 2] * px.light + px.rim * 165;
-
-      if (mask && (selectedCode || hoveredCode)) {
-        const mv = Math.min(maskMaxRow, Math.max(0, Math.floor(vNorm * mask.height)));
-        const mu = Math.floor(u * mask.width);
-        const code = mask.codes[mv * mask.width + mu];
-        if (code === selectedCode && selectedCode) {
-          r = r * 0.65 + 76; g = g * 0.65 + 235; b = b * 0.65 + 188;
-        } else if (code === hoveredCode && hoveredCode) {
-          r = r * 0.78 + 56; g = g * 0.78 + 112; b = b * 0.78 + 180;
-        }
-      }
       const to = px.to;
-      output[to] = r; output[to + 1] = g; output[to + 2] = b; output[to + 3] = px.alpha;
+      output[to] = Math.min(255, data[from] * px.light + px.rim * 22);
+      output[to + 1] = Math.min(255, data[from + 1] * px.light + px.rim * 102);
+      output[to + 2] = Math.min(255, data[from + 2] * px.light + px.rim * 170);
+      output[to + 3] = px.alpha;
     }
     this.surfaceContext.putImageData(this.image, 0, 0);
     const diameter = state.diameter * height;
-    this.context.save();
-    this.context.shadowColor = '#5aadff88';
-    this.context.shadowBlur = Math.min(60, diameter * 0.08);
     this.context.drawImage(
       this.surface,
       state.x * width - diameter / 2,
@@ -381,7 +338,52 @@ export class GlobeRenderer {
       diameter,
       diameter,
     );
-    this.context.restore();
+  }
+
+  /** Draws crisp, infinitely sharp anti-aliased vector borders for one region. */
+  drawRegionVectorOutline(regionId, width, height, state, ratio, strokeStyle, lineWidth) {
+    if (!this.geojson || !regionId) return;
+    const feature = this.geojson.features.find((f) => f.properties.id === regionId);
+    if (!feature) return;
+
+    const { context } = this;
+    const cx = state.x * width;
+    const cy = state.y * height;
+    const radius = state.diameter * height * 0.5;
+
+    context.save();
+    context.beginPath();
+    context.arc(cx, cy, radius, 0, TAU);
+    context.clip();
+
+    context.beginPath();
+    const geom = feature.geometry;
+    const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+    for (const poly of polygons) {
+      for (const ring of poly) {
+        let drawing = false;
+        let prevLon = null;
+        for (let i = 0; i < ring.length; i += 1) {
+          const [lon, lat] = ring[i];
+          const pt = latLonToScreen(lat, lon, width, height, state);
+          if (!pt.visible || (prevLon !== null && Math.abs(lon - prevLon) > 120)) {
+            drawing = false;
+          } else if (!drawing) {
+            context.moveTo(pt.x, pt.y);
+            drawing = true;
+          } else {
+            context.lineTo(pt.x, pt.y);
+          }
+          prevLon = lon;
+        }
+      }
+    }
+    context.strokeStyle = strokeStyle;
+    context.lineWidth = lineWidth * ratio;
+    context.lineJoin = 'round';
+    context.lineCap = 'round';
+    context.stroke();
+    context.restore();
   }
 
   render(frame, state, showTracking, options = {}) {
@@ -391,7 +393,6 @@ export class GlobeRenderer {
       markers = [],
       activeMarkerId = null,
       labels = [],
-      cursor = null,
       pulse = 0,
       showStars = false,
     } = options;
@@ -429,38 +430,46 @@ export class GlobeRenderer {
       if (this.gl) {
         this.drawWebGLGlobe(width, height, state, selectedCode, hoveredCode);
       } else {
-        this.drawFallback2DGlobe(width, height, state, selectedCode, hoveredCode);
+        this.drawFallback2DGlobe(width, height, state);
       }
 
-      // Draw subtle continent labels (e.g., Antarctica).
+      // Smooth, razor-sharp anti-aliased vector borders (ZERO stair-step pixelation!).
+      if (hoveredRegionId && hoveredRegionId !== selectedRegionId) {
+        this.drawRegionVectorOutline(hoveredRegionId, width, height, state, ratio, 'rgba(180, 222, 255, 0.72)', 1.6);
+      }
+      if (selectedRegionId) {
+        this.drawRegionVectorOutline(selectedRegionId, width, height, state, ratio, 'rgba(159, 242, 203, 0.92)', 2.4);
+      }
+
+      // Subtle continent labels (e.g., Antarctica).
       context.save();
-      context.font = `${Math.round(12 * ratio)}px system-ui, sans-serif`;
+      context.font = `600 ${Math.round(12.5 * ratio)}px system-ui, sans-serif`;
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       for (const label of labels) {
         const pt = latLonToScreen(label.lat, label.lon, width, height, state);
         if (!pt.visible) continue;
-        context.fillStyle = 'rgba(225, 236, 255, 0.85)';
-        context.strokeStyle = 'rgba(8, 14, 28, 0.85)';
-        context.lineWidth = 3 * ratio;
+        context.fillStyle = 'rgba(232, 240, 255, 0.9)';
+        context.strokeStyle = 'rgba(8, 14, 28, 0.88)';
+        context.lineWidth = 3.2 * ratio;
         context.strokeText(label.text, pt.x, pt.y);
         context.fillText(label.text, pt.x, pt.y);
       }
       context.restore();
 
-      // Draw place markers for the selected region.
+      // Place markers for the selected region.
       for (const marker of markers) {
         const pt = latLonToScreen(marker.lat, marker.lon, width, height, state);
         if (!pt.visible) continue;
         const isActive = marker.id === activeMarkerId;
-        const baseR = (isActive ? 7 : 5) * ratio;
+        const baseR = (isActive ? 7.5 : 5.5) * ratio;
         context.save();
         if (isActive) {
           const ringR = baseR + (6 + 5 * Math.sin(pulse * 5)) * ratio;
           context.beginPath();
           context.arc(pt.x, pt.y, ringR, 0, TAU);
-          context.strokeStyle = 'rgba(159, 242, 203, 0.8)';
-          context.lineWidth = 2.2 * ratio;
+          context.strokeStyle = 'rgba(159, 242, 203, 0.85)';
+          context.lineWidth = 2.4 * ratio;
           context.stroke();
         }
         context.beginPath();
@@ -472,17 +481,17 @@ export class GlobeRenderer {
         context.stroke();
 
         if (isActive && marker.label) {
-          context.font = `600 ${Math.round(12.5 * ratio)}px system-ui, sans-serif`;
+          context.font = `600 ${Math.round(13 * ratio)}px system-ui, sans-serif`;
           const textW = context.measureText(marker.label).width;
-          const padX = 8 * ratio;
-          const boxH = 24 * ratio;
+          const padX = 9 * ratio;
+          const boxH = 26 * ratio;
           const bx = pt.x - textW / 2 - padX;
           const by = pt.y - baseR - boxH - 8 * ratio;
-          context.fillStyle = 'rgba(8, 14, 28, 0.92)';
-          context.strokeStyle = 'rgba(159, 242, 203, 0.78)';
+          context.fillStyle = 'rgba(8, 14, 28, 0.9)';
+          context.strokeStyle = 'rgba(159, 242, 203, 0.8)';
           context.lineWidth = 1.4 * ratio;
           context.beginPath();
-          context.roundRect(bx, by, textW + padX * 2, boxH, 7 * ratio);
+          context.roundRect(bx, by, textW + padX * 2, boxH, 8 * ratio);
           context.fill();
           context.stroke();
           context.fillStyle = '#ecf1fd';
@@ -494,51 +503,11 @@ export class GlobeRenderer {
       }
     }
 
-    // Draw air cursor (when in Point & Select camera mode).
-    if (cursor && cursor.visible) {
-      const cx = cursor.x * width;
-      const cy = cursor.y * height;
-      const r = (cursor.pinching ? 12 : 16) * ratio;
-      context.save();
-      context.beginPath();
-      context.arc(cx, cy, r, 0, TAU);
-      context.fillStyle = cursor.pinching ? 'rgba(159, 242, 203, 0.35)' : 'rgba(163, 190, 255, 0.22)';
-      context.fill();
-      context.strokeStyle = cursor.pinching ? '#9ff2cb' : '#ffffff';
-      context.lineWidth = 2.6 * ratio;
-      context.stroke();
-      context.beginPath();
-      context.arc(cx, cy, 3 * ratio, 0, TAU);
-      context.fillStyle = '#ffffff';
-      context.fill();
-
-      if (cursor.hint) {
-        context.font = `600 ${Math.round(12.5 * ratio)}px system-ui, sans-serif`;
-        const textW = context.measureText(cursor.hint).width;
-        const padX = 9 * ratio;
-        const boxH = 24 * ratio;
-        const bx = Math.min(width - textW - padX * 2 - 8 * ratio, Math.max(8 * ratio, cx + r + 10 * ratio));
-        const by = Math.max(8 * ratio, cy - boxH / 2);
-        context.fillStyle = 'rgba(8, 14, 28, 0.92)';
-        context.strokeStyle = 'rgba(159, 242, 203, 0.78)';
-        context.lineWidth = 1.4 * ratio;
-        context.beginPath();
-        context.roundRect(bx, by, textW + padX * 2, boxH, 7 * ratio);
-        context.fill();
-        context.stroke();
-        context.fillStyle = '#eef3ff';
-        context.textAlign = 'left';
-        context.textBaseline = 'middle';
-        context.fillText(cursor.hint, bx + padX, by + boxH / 2);
-      }
-      context.restore();
-    }
-
     if (!showTracking || !frame?.hands?.length) return;
     context.lineWidth = 2.2 * ratio;
     context.lineCap = 'round';
     for (const { id, landmarks } of frame.hands) {
-      const color = id === 'left' ? '#88e0bc' : '#a3beff';
+      const color = id === 'left' ? 'rgba(136, 224, 188, 0.85)' : 'rgba(163, 190, 255, 0.85)';
       context.strokeStyle = color;
       context.fillStyle = color;
       for (const chain of connections) {
@@ -560,7 +529,7 @@ export class GlobeRenderer {
     for (const { x, y } of state.pinches || []) {
       context.save();
       context.beginPath();
-      context.arc(x * width, y * height, 12 * ratio, 0, TAU);
+      context.arc(x * width, y * height, 13 * ratio, 0, TAU);
       context.strokeStyle = '#9ff2cb';
       context.lineWidth = 3 * ratio;
       context.stroke();

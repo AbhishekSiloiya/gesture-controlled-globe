@@ -2,11 +2,21 @@
   "version": "1.0.0-milestone1",
   "assets": [
     {
+      "id": "earth-blue-marble-4k",
+      "path": "assets/earth-4k.jpg",
+      "type": "image/jpeg",
+      "dimensions": "4096x2048",
+      "alt": "High-resolution 4K equirectangular satellite map of Earth showing continents and oceans.",
+      "credit": "NASA Earth Observatory — Blue Marble: Next Generation (4K resample)",
+      "sourceUrl": "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/",
+      "licence": "Public domain (NASA)"
+    },
+    {
       "id": "earth-blue-marble",
       "path": "assets/earth.jpg",
       "type": "image/jpeg",
       "dimensions": "2048x1024",
-      "alt": "Equirectangular satellite map of Earth showing continents and oceans.",
+      "alt": "Fallback 2K equirectangular satellite map of Earth showing continents and oceans.",
       "credit": "NASA Earth Observatory — February Blue Marble: Next Generation",
       "sourceUrl": "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/",
       "licence": "Public domain (NASA)"

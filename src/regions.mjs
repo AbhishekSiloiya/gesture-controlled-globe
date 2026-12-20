@@ -64,8 +64,11 @@ export function buildRegionMask(geojson, maskWidth = 1024, maskHeight = 512) {
   geojson.features.forEach((feature, idx) => {
     const code = idx + 1;
     idToIndex.set(feature.properties.id, code);
-    // Encode index in red channel with alpha 255 (disable anti-aliasing by filling).
-    ctx.fillStyle = `rgb(${code}, 0, 0)`;
+    const color = `rgb(${code}, 0, 0)`;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
     const geom = feature.geometry;
     const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
     for (const poly of polygons) {
@@ -80,6 +83,8 @@ export function buildRegionMask(geojson, maskWidth = 1024, maskHeight = 512) {
         ctx.closePath();
       }
       ctx.fill('evenodd');
+      // Seal tiny 1px seams between adjacent country polygons inside the same region.
+      ctx.stroke();
     }
   });
 

@@ -3,122 +3,119 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Interactive 3D Globe Explorer for children with touch, mouse, and calibrated hand-gesture controls.">
-  <title>Gesture Globe Explorer</title>
+  <meta name="description" content="Full-screen interactive 3D Globe Explorer with touch, mouse, and calibrated hand-gesture controls.">
+  <title>Globe Explorer</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main>
-    <header class="top-bar">
-      <div>
-        <h1>Globe Explorer</h1>
-        <p class="subtitle">Spin Earth, tap a region, and discover people, places and wildlife.</p>
-      </div>
-      <div class="mode-controls" role="group" aria-label="Interaction mode">
-        <button id="mode-explore" type="button" class="mode-btn active" aria-pressed="true">Explore</button>
-        <button id="mode-air" type="button" class="mode-btn" aria-pressed="false" disabled>Use Camera</button>
-        <button id="replay" type="button" class="mode-btn" disabled>Replay</button>
-      </div>
-    </header>
+  <!-- Full-viewport interactive stage -->
+  <div class="stage" id="stage">
+    <video id="video" muted playsinline hidden></video>
+    <canvas id="globe" role="img" aria-label="Interactive 3D Earth globe"></canvas>
+  </div>
 
-    <div class="gesture-toolbar" id="gesture-toolbar" hidden>
-      <div class="hand-profile" id="gesture-style-group">
-        <button id="style-point" type="button" class="small-btn active" aria-pressed="true">Point &amp; Select</button>
-        <button id="style-spin" type="button" class="small-btn" aria-pressed="false">Two-Hand Spin</button>
-        <span class="profile-chip" id="profile-name">Standard hand</span>
-      </div>
-      <div class="camera-actions">
-        <button id="btn-calibrate" type="button" class="small-btn">Map hands</button>
-        <button id="camera" type="button" class="small-btn primary">Start camera</button>
-      </div>
+  <!-- Top HUD -->
+  <header class="hud-top">
+    <div class="hud-brand">
+      <h1>Globe Explorer</h1>
+      <p id="feedback" class="hud-status" role="status">Loading 4K Earth…</p>
     </div>
 
-    <section class="workspace" id="workspace" aria-label="Globe and discovery panel">
-      <div class="stage-column">
-        <div class="stage" id="stage">
-          <video id="video" muted playsinline hidden></video>
-          <canvas id="globe" role="img" aria-label="Interactive 3D Earth globe"></canvas>
-          <div class="stage-badge" id="mode-badge">Explore · Drag to turn, tap land</div>
-          <button id="recenter" type="button" class="stage-pill" title="Reset zoom, angle, and close panel">Reset globe</button>
-
-          <div class="calibration-overlay" id="calibration-overlay" hidden>
-            <div class="calibration-card" role="dialog" aria-labelledby="cal-title">
-              <div class="cal-top">
-                <h2 id="cal-title">Map your hands</h2>
-                <div class="cal-steps" aria-label="Calibration steps">
-                  <span class="cal-step" data-step="open">1. Open</span>
-                  <span class="cal-step" data-step="pinch">2. Pinch</span>
-                  <span class="cal-step" data-step="span">3. Reach</span>
-                </div>
-              </div>
-              <p id="cal-hint" class="cal-hint">Hold your open hand in view so we can match tracking to your hand size.</p>
-              <div class="cal-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div class="cal-progress-fill" id="cal-progress-fill"></div>
-              </div>
-              <div class="cal-actions">
-                <button id="btn-preset-child" type="button" class="small-btn">Use child hand size</button>
-                <button id="btn-preset-default" type="button" class="small-btn">Use standard</button>
-                <button id="cal-skip" type="button" class="small-btn">Skip</button>
-                <button id="cal-restart" type="button" class="small-btn">Restart</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="status-row">
-          <p id="feedback" role="status">Loading Earth and map regions…</p>
-          <span class="hover-readout" id="hover-readout" aria-live="polite"></span>
-        </div>
-
-        <nav class="region-bar" aria-label="Jump to region">
-          <button type="button" class="region-btn" data-region="africa">Africa</button>
-          <button type="button" class="region-btn" data-region="asia">Asia</button>
-          <button type="button" class="region-btn" data-region="europe">Europe</button>
-          <button type="button" class="region-btn" data-region="north-america">North America</button>
-          <button type="button" class="region-btn" data-region="south-america">South America</button>
-          <button type="button" class="region-btn featured" data-region="oceania">Oceania</button>
-        </nav>
+    <div class="hud-actions">
+      <div class="pill-group" role="group" aria-label="Interaction mode">
+        <button id="mode-explore" type="button" class="hud-btn active" aria-pressed="true">Explore</button>
+        <button id="mode-air" type="button" class="hud-btn" aria-pressed="false" disabled>Camera</button>
+        <button id="replay" type="button" class="hud-btn" disabled>Replay</button>
       </div>
+      <button id="recenter" type="button" class="hud-btn" title="Reset view and close panel">Reset</button>
+      <button id="fullscreen" type="button" class="hud-btn icon-only" title="Toggle fullscreen" aria-label="Toggle fullscreen">⛶</button>
+    </div>
+  </header>
 
-      <aside class="panel" id="panel" aria-label="Region discovery panel" hidden>
-        <div class="panel-header">
-          <div>
-            <p class="panel-eyebrow" id="panel-region">Oceania</p>
-            <h2 id="panel-title">From stars to sea</h2>
-          </div>
-          <button id="panel-close" type="button" class="icon-btn" aria-label="Close discovery panel">✕</button>
+  <!-- Compact camera sub-toolbar (floats cleanly below top-right only when Camera is active) -->
+  <div class="gesture-toolbar" id="gesture-toolbar" hidden>
+    <button id="style-point" type="button" class="chip-btn active" aria-pressed="true">Point &amp; Select</button>
+    <button id="style-spin" type="button" class="chip-btn" aria-pressed="false">Two-Hand Spin</button>
+    <span class="profile-chip" id="profile-name">Standard hand</span>
+    <button id="btn-calibrate" type="button" class="chip-btn">Map hands</button>
+    <button id="camera" type="button" class="chip-btn primary">Start camera</button>
+  </div>
+
+  <!-- Floating live hover badge -->
+  <div class="hover-pill" id="hover-readout" aria-live="polite" hidden></div>
+
+  <!-- Bottom-docked non-blocking hand calibration bar -->
+  <div class="calibration-overlay" id="calibration-overlay" hidden>
+    <div class="calibration-card" role="dialog" aria-labelledby="cal-title">
+      <div class="cal-top">
+        <h2 id="cal-title">Map your hands</h2>
+        <div class="cal-steps" aria-label="Calibration steps">
+          <span class="cal-step" data-step="open">1. Open</span>
+          <span class="cal-step" data-step="pinch">2. Pinch</span>
+          <span class="cal-step" data-step="span">3. Reach</span>
         </div>
-        <p class="panel-hook" id="panel-hook"></p>
+      </div>
+      <p id="cal-hint" class="cal-hint">Hold your open hand in view so tracking adapts to your hand size.</p>
+      <div class="cal-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="cal-progress-fill" id="cal-progress-fill"></div>
+      </div>
+      <div class="cal-actions">
+        <button id="btn-preset-child" type="button" class="chip-btn">Child hand preset</button>
+        <button id="btn-preset-default" type="button" class="chip-btn">Standard preset</button>
+        <button id="cal-skip" type="button" class="chip-btn">Skip</button>
+        <button id="cal-restart" type="button" class="chip-btn">Restart</button>
+      </div>
+    </div>
+  </div>
 
-        <div id="panel-body">
-          <div class="topic-tabs" id="topic-tabs" role="tablist" aria-label="Discovery topics"></div>
-          <div class="fact-card" id="fact-card" role="tabpanel">
-            <div class="fact-meta">
-              <span class="fact-topic" id="fact-topic"></span>
-              <span class="fact-place" id="fact-place"></span>
-            </div>
-            <p class="fact-text" id="fact-text"></p>
-            <a class="fact-source" id="fact-source" target="_blank" rel="noopener noreferrer"></a>
-          </div>
-          <div class="reveal-box" id="reveal-box">
-            <h3>Try it</h3>
-            <p id="reveal-prompt"></p>
-            <div class="reveal-actions" id="reveal-actions"></div>
-          </div>
+  <!-- Bottom region dock -->
+  <nav class="region-dock" id="region-dock" aria-label="Jump to region">
+    <button type="button" class="region-btn" data-region="africa">Africa</button>
+    <button type="button" class="region-btn" data-region="asia">Asia</button>
+    <button type="button" class="region-btn" data-region="europe">Europe</button>
+    <button type="button" class="region-btn" data-region="north-america">North America</button>
+    <button type="button" class="region-btn" data-region="south-america">South America</button>
+    <button type="button" class="region-btn featured" data-region="oceania">Oceania</button>
+  </nav>
+
+  <!-- Right-side frosted discovery panel -->
+  <aside class="panel" id="panel" aria-label="Region discovery panel" hidden>
+    <div class="panel-header">
+      <div>
+        <p class="panel-eyebrow" id="panel-region">Oceania</p>
+        <h2 id="panel-title">From stars to sea</h2>
+      </div>
+      <button id="panel-close" type="button" class="icon-btn" aria-label="Close discovery panel">✕</button>
+    </div>
+    <p class="panel-hook" id="panel-hook"></p>
+
+    <div id="panel-body">
+      <div class="topic-tabs" id="topic-tabs" role="tablist" aria-label="Discovery topics"></div>
+      <div class="fact-card" id="fact-card" role="tabpanel">
+        <div class="fact-meta">
+          <span class="fact-topic" id="fact-topic"></span>
+          <span class="fact-place" id="fact-place"></span>
         </div>
-      </aside>
-    </section>
+        <p class="fact-text" id="fact-text"></p>
+        <a class="fact-source" id="fact-source" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <div class="reveal-box" id="reveal-box">
+        <h3>Try it</h3>
+        <p id="reveal-prompt"></p>
+        <div class="reveal-actions" id="reveal-actions"></div>
+      </div>
+    </div>
+  </aside>
 
-    <section class="guide-grid" id="guide-grid" aria-label="Interaction guide">
-      <div><h2>Explore</h2><p>Drag to rotate east–west or north–south. Tap land or use a region button to open discoveries.</p></div>
-      <div><h2>Point &amp; Select</h2><p>Point with one hand to move the cursor. Pinch &amp; drag to turn Earth. Release a still pinch to select.</p></div>
-      <div><h2>Two-Hand Spin</h2><p>Pinch both hands close→apart to summon &amp; resize; hold one pinch and swipe left with two fingers to spin.</p></div>
-    </section>
+  <!-- Global full-screen air pointer (glides over BOTH the globe and ALL UI buttons) -->
+  <div id="air-cursor" class="air-cursor" hidden aria-hidden="true">
+    <span class="air-cursor-dot"></span>
+    <span class="air-cursor-label" id="air-cursor-label" hidden></span>
+  </div>
 
-    <footer>
-      Earth imagery: NASA Earth Observatory (Blue Marble). Regions: Natural Earth 1:110m (public domain). All camera processing stays local in your browser.
-    </footer>
-  </main>
+  <!-- Hidden mode-badge reference kept clean inside status flow -->
+  <span id="mode-badge" hidden></span>
+
   <script type="module" src="./src/app.mjs"></script>
 </body>
 </html>
