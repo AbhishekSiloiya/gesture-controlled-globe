@@ -16,24 +16,20 @@
       </div>
       <div class="mode-controls" role="group" aria-label="Interaction mode">
         <button id="mode-explore" type="button" class="mode-btn active" aria-pressed="true">Explore</button>
-        <button id="mode-air" type="button" class="mode-btn" aria-pressed="false" disabled>Air Explorer</button>
-        <button id="mode-classic" type="button" class="mode-btn" aria-pressed="false" disabled>Classic Gestures</button>
+        <button id="mode-air" type="button" class="mode-btn" aria-pressed="false" disabled>Use Camera</button>
         <button id="replay" type="button" class="mode-btn" disabled>Replay</button>
       </div>
     </header>
 
     <div class="gesture-toolbar" id="gesture-toolbar" hidden>
-      <div class="hand-profile">
-        <span class="profile-label">Hand profile:</span>
-        <strong id="profile-name">Standard hand</strong>
-        <button id="btn-calibrate" type="button" class="small-btn primary">Map my hands</button>
-        <button id="btn-preset-child" type="button" class="small-btn">Smaller hand</button>
-        <button id="btn-preset-default" type="button" class="small-btn">Standard</button>
+      <div class="hand-profile" id="gesture-style-group">
+        <button id="style-point" type="button" class="small-btn active" aria-pressed="true">Point &amp; Select</button>
+        <button id="style-spin" type="button" class="small-btn" aria-pressed="false">Two-Hand Spin</button>
+        <span class="profile-chip" id="profile-name">Standard hand</span>
       </div>
       <div class="camera-actions">
-        <label class="tracking-toggle"><input id="tracking" type="checkbox" checked> Show tracking</label>
-        <button id="camera" type="button" class="small-btn">Start camera</button>
-        <button id="reset" type="button" class="small-btn">Reset</button>
+        <button id="btn-calibrate" type="button" class="small-btn">Map hands</button>
+        <button id="camera" type="button" class="small-btn primary">Start camera</button>
       </div>
     </div>
 
@@ -47,19 +43,23 @@
 
           <div class="calibration-overlay" id="calibration-overlay" hidden>
             <div class="calibration-card" role="dialog" aria-labelledby="cal-title">
-              <h2 id="cal-title">Map your hands</h2>
-              <p id="cal-hint" class="cal-hint">Smaller hands and bigger hands move differently. Let's quickly match tracking to your hand size.</p>
-              <div class="cal-steps" aria-label="Calibration steps">
-                <span class="cal-step" data-step="open">1. Open hand</span>
-                <span class="cal-step" data-step="pinch">2. Pinch</span>
-                <span class="cal-step" data-step="span">3. Reach</span>
+              <div class="cal-top">
+                <h2 id="cal-title">Map your hands</h2>
+                <div class="cal-steps" aria-label="Calibration steps">
+                  <span class="cal-step" data-step="open">1. Open</span>
+                  <span class="cal-step" data-step="pinch">2. Pinch</span>
+                  <span class="cal-step" data-step="span">3. Reach</span>
+                </div>
               </div>
+              <p id="cal-hint" class="cal-hint">Hold your open hand in view so we can match tracking to your hand size.</p>
               <div class="cal-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="cal-progress-fill" id="cal-progress-fill"></div>
               </div>
               <div class="cal-actions">
-                <button id="cal-skip" type="button" class="small-btn">Skip for now</button>
-                <button id="cal-restart" type="button" class="small-btn">Start over</button>
+                <button id="btn-preset-child" type="button" class="small-btn">Use child hand size</button>
+                <button id="btn-preset-default" type="button" class="small-btn">Use standard</button>
+                <button id="cal-skip" type="button" class="small-btn">Skip</button>
+                <button id="cal-restart" type="button" class="small-btn">Restart</button>
               </div>
             </div>
           </div>
@@ -111,8 +111,8 @@
 
     <section class="guide-grid" id="guide-grid" aria-label="Interaction guide">
       <div><h2>Explore</h2><p>Drag to rotate east–west or north–south. Tap land or use a region button to open discoveries.</p></div>
-      <div><h2>Air Explorer</h2><p>Point to move the cursor. Pinch &amp; drag to turn Earth. Release a still pinch over land to select.</p></div>
-      <div><h2>Classic Gestures</h2><p>Map your hands first. Two pinches close→apart summon &amp; resize; one pinch + two fingers spin.</p></div>
+      <div><h2>Point &amp; Select</h2><p>Point with one hand to move the cursor. Pinch &amp; drag to turn Earth. Release a still pinch to select.</p></div>
+      <div><h2>Two-Hand Spin</h2><p>Pinch both hands close→apart to summon &amp; resize; hold one pinch and swipe left with two fingers to spin.</p></div>
     </section>
 
     <footer>

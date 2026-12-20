@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 :root {
   color-scheme: dark;
@@ -63,6 +64,11 @@ button.primary, button.mode-btn.active {
 button.primary:hover:enabled, button.mode-btn.active:hover:enabled {
   background: #c0ffe2;
 }
+button.small-btn.active {
+  background: #24455d;
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .small-btn { padding: 6px 11px; font-size: 0.85rem; border-radius: 7px; }
 .icon-btn { padding: 6px 11px; font-size: 1rem; border-radius: 8px; }
 
@@ -80,9 +86,15 @@ button.primary:hover:enabled, button.mode-btn.active:hover:enabled {
   font-size: 0.9rem;
 }
 .hand-profile, .camera-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.profile-label { color: var(--muted); }
-.tracking-toggle { display: flex; align-items: center; gap: 6px; font-size: 0.86rem; color: var(--muted); }
-.tracking-toggle input { accent-color: var(--accent); }
+.profile-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(159, 242, 203, 0.1);
+  border: 1px solid rgba(159, 242, 203, 0.35);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
 
 .workspace {
   display: grid;
@@ -110,7 +122,7 @@ button.primary:hover:enabled, button.mode-btn.active:hover:enabled {
   width: 100%;
   height: 100%;
 }
-.stage video { object-fit: fill; transform: scaleX(-1); opacity: 0.82; }
+.stage video { object-fit: fill; transform: scaleX(-1); opacity: 0.92; }
 .stage canvas { cursor: grab; }
 .stage canvas.dragging { cursor: grabbing; }
 .stage canvas.pointer-land { cursor: pointer; }
@@ -140,53 +152,59 @@ button.primary:hover:enabled, button.mode-btn.active:hover:enabled {
 
 .calibration-overlay {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(7, 13, 25, 0.72);
-  backdrop-filter: blur(4px);
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: center;
+  padding: 14px;
+  pointer-events: none;
   z-index: 4;
 }
 .calibration-card {
-  width: min(460px, 100%);
-  padding: 22px;
-  border: 1px solid rgba(159, 242, 203, 0.55);
+  pointer-events: auto;
+  width: min(620px, 100%);
+  padding: 14px 18px;
+  border: 1px solid rgba(159, 242, 203, 0.65);
   border-radius: 14px;
-  background: #0f1930f2;
-  text-align: center;
+  background: rgba(9, 16, 32, 0.92);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
-.calibration-card h2 { margin: 0 0 8px; font-size: 1.35rem; }
-.cal-hint { margin: 0 0 16px; color: #dbe6fb; line-height: 1.45; }
+.cal-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 6px;
+}
+.calibration-card h2 { margin: 0; font-size: 1.05rem; }
+.cal-hint { margin: 0 0 10px; font-size: 0.9rem; color: #dbe6fb; line-height: 1.4; }
 .cal-steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 14px;
+  display: flex;
+  gap: 6px;
 }
 .cal-step {
-  padding: 6px 4px;
-  border-radius: 7px;
+  padding: 4px 8px;
+  border-radius: 999px;
   border: 1px solid var(--border);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .cal-step.active {
   border-color: var(--accent);
   color: var(--accent);
-  background: rgba(159, 242, 203, 0.1);
+  background: rgba(159, 242, 203, 0.14);
 }
 .cal-step.done {
   border-color: #54b88e;
   color: #c2ffe2;
-  background: rgba(84, 184, 142, 0.18);
+  background: rgba(84, 184, 142, 0.22);
 }
 .cal-progress {
-  height: 10px;
+  height: 8px;
   border-radius: 999px;
   background: #1a2742;
   overflow: hidden;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 .cal-progress-fill {
   height: 100%;
@@ -194,7 +212,7 @@ button.primary:hover:enabled, button.mode-btn.active:hover:enabled {
   background: var(--accent);
   transition: width 0.12s linear;
 }
-.cal-actions { display: flex; justify-content: center; gap: 10px; }
+.cal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
 .status-row {
   display: flex;

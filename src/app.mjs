@@ -28,7 +28,6 @@ const workspace = el('workspace');
 const modeBadge = el('mode-badge');
 const feedback = el('feedback');
 const hoverReadout = el('hover-readout');
-const tracking = el('tracking');
 const gestureToolbar = el('gesture-toolbar');
 const profileName = el('profile-name');
 const calOverlay = el('calibration-overlay');
@@ -38,10 +37,10 @@ const calProgressBar = calOverlay.querySelector('.cal-progress');
 
 const modeExploreBtn = el('mode-explore');
 const modeAirBtn = el('mode-air');
-const modeClassicBtn = el('mode-classic');
+const stylePointBtn = el('style-point');
+const styleSpinBtn = el('style-spin');
 const replayBtn = el('replay');
 const cameraBtn = el('camera');
-const resetBtn = el('reset');
 const recenterBtn = el('recenter');
 const btnCalibrate = el('btn-calibrate');
 const btnPresetChild = el('btn-preset-child');
@@ -135,17 +134,23 @@ function updateProfileUI() {
 }
 
 function updateModeButtons() {
+  const isCameraMode = activeMode === 'air' || activeMode === 'classic';
   const mapping = [
     [modeExploreBtn, activeMode === 'explore'],
-    [modeAirBtn, activeMode === 'air'],
-    [modeClassicBtn, activeMode === 'classic'],
+    [modeAirBtn, isCameraMode],
     [replayBtn, activeMode === 'replay'],
   ];
   for (const [btn, isActive] of mapping) {
     btn.classList.toggle('active', isActive);
     btn.setAttribute('aria-pressed', String(isActive));
   }
-  gestureToolbar.hidden = activeMode === 'explore';
+  stylePointBtn.classList.toggle('active', activeMode === 'air');
+  stylePointBtn.setAttribute('aria-pressed', String(activeMode === 'air'));
+  styleSpinBtn.classList.toggle('active', activeMode === 'classic');
+  styleSpinBtn.setAttribute('aria-pressed', String(activeMode === 'classic'));
+
+  gestureToolbar.hidden = !isCameraMode;
+  recenterBtn.hidden = activeMode === 'classic' || activeMode === 'replay' || calibrating;
   cameraBtn.textContent = cameraActive ? 'Stop camera' : 'Start camera';
 }
 
@@ -170,13 +175,17 @@ function currentGlobeState() {
 function draw() {
   if (!renderer) return;
   const elapsed = (performance.now() - pulseStart) / 1000;
-  renderer.render(latestFrame, currentGlobeState(), tracking.checked && activeMode !== 'explore', {
-    selectedRegionId,
-    hoveredRegionId,
-    markers: getMarkersForSelection(),
-    activeMarkerId: activeFactId,
-    labels,
-    cursor: activeMode === 'air' ? latestCursor : null,
+  const baseState = currentGlobeState();
+  // While calibrating hands, hide the globe so the webcam & hand skeleton are 100% visible.
+  const state = calibrating ? { ...baseState, visible: false, pinches: [] } : baseState;
+  const showTracking = calibrating || activeMode !== 'explore';
+  renderer.render(latestFrame, state, showTracking, {
+    selectedRegionId: calibrating ? null : selectedRegionId,
+    hoveredRegionId: calibrating ? null : hoveredRegionId,
+    markers: calibrating ? [] : getMarkersForSelection(),
+    activeMarkerId: calibrating ? null : activeFactId,
+    labels: calibrating ? [] : labels,
+    cursor: activeMode === 'air' && !calibrating ? latestCursor : null,
     pulse: elapsed,
   });
 }
@@ -358,17 +367,27 @@ function openCalibration() {
   calibrator.reset();
   calibrating = true;
   calOverlay.hidden = false;
+  modeBadge.textContent = 'Mapping hands · show your hands clearly';
+  updateModeButtons();
   updateCalibrationUI({
     step: 'open',
     progress: 0,
-    hint: 'Step 1 of 3: Hold your open hand still so we can measure your palm size.',
+    hint: 'Step 1 of 3: Hold your open hand in view so we can measure your palm size.',
   });
+  draw();
 }
 
 function closeCalibration(message = null) {
   calibrating = false;
   calOverlay.hidden = true;
+  if (activeMode === 'air') {
+    modeBadge.textContent = cameraActive ? 'Point & Select · ready' : 'Point & Select · start camera';
+  } else if (activeMode === 'classic') {
+    modeBadge.textContent = cameraActive ? 'Two-Hand Spin · waiting' : 'Two-Hand Spin · start camera';
+  }
+  updateModeButtons();
   if (message) setStatus(message);
+  draw();
 }
 
 function replayLoop(now) {
@@ -424,16 +443,16 @@ function cameraLoop(now) {
           const reg = hit ? findRegionAt(regionsGeoJson, hit.lat, hit.lon) : null;
           if (reg?.selectable) openRegionPanel(reg.id, false);
         }
-        modeBadge.textContent = `Air Explorer · ${res.mode}`;
+        modeBadge.textContent = `Point & Select · ${res.mode}`;
         setStatus(
           latestFrame.hands.length === 0
-            ? 'Show one hand to move the air cursor.'
+            ? 'Show one hand to move the cursor.'
             : 'Point to aim, pinch & drag to rotate, release a still pinch to select.',
         );
         draw();
       } else if (activeMode === 'classic') {
         const state = classicController.step(latestFrame);
-        modeBadge.textContent = `Classic · ${state.mode}`;
+        modeBadge.textContent = `Two-Hand Spin · ${state.mode}`;
         setStatus(
           latestFrame.hands.length === 0 && state.mode === 'waiting'
             ? 'Show both hands to the camera.'
@@ -517,14 +536,14 @@ function switchMode(next) {
     loopRaf = requestAnimationFrame(replayLoop);
   } else if (next === 'air') {
     airController.reset();
-    modeBadge.textContent = cameraActive ? 'Air Explorer · ready' : 'Air Explorer · start camera';
-    setStatus('Map your hands for best fit, then point & pinch to explore.');
+    modeBadge.textContent = cameraActive ? 'Point & Select · ready' : 'Point & Select · starting camera';
+    setStatus('Point with one finger to aim, pinch & drag to rotate, release to select.');
     if (cameraActive) loopRaf = requestAnimationFrame(cameraLoop);
     draw();
   } else if (next === 'classic') {
     classicController.reset();
-    modeBadge.textContent = cameraActive ? 'Classic · waiting' : 'Classic · start camera';
-    setStatus('Start camera to summon, resize and spin Earth with two hands.');
+    modeBadge.textContent = cameraActive ? 'Two-Hand Spin · waiting' : 'Two-Hand Spin · starting camera';
+    setStatus('Pinch both hands close→apart to summon Earth; one pinch + two fingers to spin.');
     if (cameraActive) loopRaf = requestAnimationFrame(cameraLoop);
     draw();
   }
@@ -533,29 +552,28 @@ function switchMode(next) {
 
 // Event wiring
 modeExploreBtn.addEventListener('click', () => switchMode('explore'));
-modeAirBtn.addEventListener('click', () => switchMode('air'));
-modeClassicBtn.addEventListener('click', () => switchMode('classic'));
+modeAirBtn.addEventListener('click', () => {
+  switchMode('air');
+  if (!cameraActive) startCamera();
+});
+stylePointBtn.addEventListener('click', () => {
+  switchMode('air');
+  if (!cameraActive) startCamera();
+});
+styleSpinBtn.addEventListener('click', () => {
+  switchMode('classic');
+  if (!cameraActive) startCamera();
+});
 replayBtn.addEventListener('click', () => switchMode('replay'));
 
 cameraBtn.addEventListener('click', () => {
   if (cameraActive) {
     stopCamera();
-    closeCalibration();
-    setStatus('Camera stopped.');
+    closeCalibration('Camera stopped.');
     draw();
   } else {
     startCamera();
   }
-});
-
-resetBtn.addEventListener('click', () => {
-  if (activeMode === 'classic' || activeMode === 'replay') {
-    classicController.reset();
-  } else {
-    airController.reset();
-    animateToLatLon(-24, 145);
-  }
-  draw();
 });
 
 recenterBtn.addEventListener('click', () => {
@@ -565,6 +583,7 @@ recenterBtn.addEventListener('click', () => {
 });
 
 btnCalibrate.addEventListener('click', () => {
+  if (activeMode === 'explore' || activeMode === 'replay') switchMode('air');
   if (!cameraActive) startCamera().then(() => { if (cameraActive) openCalibration(); });
   else openCalibration();
 });
@@ -572,18 +591,17 @@ btnPresetChild.addEventListener('click', () => {
   activeCalibration = CALIBRATION_PRESETS.child;
   saveCalibration(activeCalibration);
   updateProfileUI();
-  setStatus('Using smaller-hand preset (gentler pinch & shorter summon span).');
+  closeCalibration('Using smaller hand size! Point to aim, pinch & drag to turn Earth.');
 });
 btnPresetDefault.addEventListener('click', () => {
   activeCalibration = CALIBRATION_PRESETS.default;
   saveCalibration(activeCalibration);
   updateProfileUI();
-  setStatus('Using standard hand preset.');
+  closeCalibration('Using standard hand size! Point to aim, pinch & drag to turn Earth.');
 });
-calSkipBtn.addEventListener('click', () => closeCalibration('Calibration skipped — you can map your hands anytime.'));
+calSkipBtn.addEventListener('click', () => closeCalibration('Skipped mapping — you can tap "Map hands" anytime.'));
 calRestartBtn.addEventListener('click', () => openCalibration());
 
-tracking.addEventListener('change', draw);
 panelClose.addEventListener('click', closePanel);
 
 for (const btn of regionButtons) {
@@ -684,7 +702,7 @@ try {
   renderer = new GlobeRenderer(canvas, texture, regionMask);
   updateProfileUI();
   updateModeButtons();
-  [modeAirBtn, modeClassicBtn, replayBtn].forEach((btn) => { btn.disabled = false; });
+  [modeAirBtn, replayBtn].forEach((btn) => { btn.disabled = false; });
   setStatus('Drag to rotate Earth, or tap Oceania (or any region button) to explore.');
   draw();
 } catch (error) {
