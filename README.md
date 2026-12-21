@@ -4,7 +4,7 @@ An interactive full-screen 3D Earth built for children and families to explore *
 
 - **Live app (HTTPS, works on laptops, tablets & phones):** [https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)
 - **GitHub repo:** [AbhishekSiloiya/gesture-controlled-globe](https://github.com/AbhishekSiloiya/gesture-controlled-globe)
-- **Latest release report (`v1.1.0`):** [RELEASE_v1.1.0.md](./docs/RELEASE_v1.1.0.md)
+- **Latest release report (`v1.1.1`):** [RELEASE_v1.1.1.md](./docs/RELEASE_v1.1.1.md) (previous: [RELEASE_v1.1.0.md](./docs/RELEASE_v1.1.0.md))
 - **Roadmap & next phases:** [ROADMAP.md](./docs/ROADMAP.md)
 - **Key learnings & bug log:** [LEARNINGS.md](./docs/LEARNINGS.md)
 - **Product brief:** [PRODUCT_BRIEF.md](./docs/PRODUCT_BRIEF.md)
@@ -45,7 +45,7 @@ Zero dependencies — requires Node.js 20+:
 npm test
 ```
 
-Runs **23 automated unit & strict QE tests** covering projection math, Natural Earth region/country lookup, mainland label bounds (`FRA`, `USA`), Fiji magnetic island snap, 6 region JSONs, **all 177 countries × 5 tabs (885 records)**, 0 missing capitals, 0 subregion leaks, 0 cross-country phrase leaks, asset integrity on disk, hand calibration, and `AirExploreController` debounce/dwell/zoom/lockGlobe behavior.
+Runs **24 automated unit & strict QE tests** covering projection math, Natural Earth region/country lookup, mainland label bounds (`FRA`, `USA`), Fiji magnetic island snap, 6 region JSONs, **all 177 countries × 5 tabs (885 records)**, 0 missing capitals, 0 subregion leaks, 0 cross-country phrase leaks, asset integrity on disk, mobile/tablet camera constraints, hand calibration, and `AirExploreController` debounce/dwell/zoom/lockGlobe behavior.
 
 ## Project structure
 
@@ -64,7 +64,7 @@ Runs **23 automated unit & strict QE tests** covering projection math, Natural E
 | `data/geography/` | `countries.geojson` (177), `regions.geojson` (7), `country-extras.json` (176 capitals, flags, TZs, 130 phrasebooks) |
 | `data/discovery/` | `all-countries.json` (177 countries), `countries/*.json` (flagship packs), `regions/*.json` (6), `infographics.json` |
 | `assets/` | `earth-4k.jpg`, `earth.jpg`, `manifest.json`, `discovery/regions/`, `discovery/topics/`, `discovery/countries/` |
-| `docs/` | `RELEASE_v1.1.0.md`, `ROADMAP.md`, `LEARNINGS.md`, `PRODUCT_BRIEF.md` |
+| `docs/` | `RELEASE_v1.1.1.md`, `RELEASE_v1.1.0.md`, `ROADMAP.md`, `LEARNINGS.md`, `PRODUCT_BRIEF.md` |
 | `tests/` | `explorer.test.mjs` and `gestures.test.mjs` |
 
 ## Credits & privacy

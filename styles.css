@@ -245,6 +245,7 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
   bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
@@ -396,12 +397,51 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
 
 .panel-scroll {
   overflow-y: auto;
-  padding: 12px 14px 16px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(159, 242, 203, 0.52) rgba(255, 255, 255, 0.05);
+  padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   flex: 1;
   min-height: 0;
+}
+.panel-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.panel-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 999px;
+}
+.panel-scroll::-webkit-scrollbar-thumb {
+  background: rgba(159, 242, 203, 0.45);
+  border-radius: 999px;
+}
+.panel-scroll-bar {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 7px 12px 9px;
+  border-top: 1px solid rgba(164, 194, 245, 0.22);
+  background: rgba(7, 13, 27, 0.96);
+}
+.scroll-pill-btn {
+  padding: 7px 12px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: rgba(22, 38, 68, 0.9);
+  border: 1px solid rgba(159, 242, 203, 0.35);
+  color: #e6f4ff;
+}
+.scroll-pill-btn:hover:enabled, .scroll-pill-btn.air-hover:enabled {
+  background: rgba(34, 64, 88, 0.96);
+  border-color: var(--accent);
 }
 
 /* Bento Live Clock + Stats Strip */
@@ -825,6 +865,98 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
   }
 }
 
+/* Remove stacked GPU backdrop-filter blurs on tablets, phones, and touch TV mirrors */
+body.is-mobile {
+  --glass: rgba(8, 15, 30, 0.90);
+  --glass-strong: rgba(7, 13, 27, 0.96);
+}
+body.is-mobile .hud-brand,
+body.is-mobile .pill-group,
+body.is-mobile .hud-actions > .hud-btn,
+body.is-mobile .gesture-toolbar,
+body.is-mobile .hover-pill,
+body.is-mobile .region-dock,
+body.is-mobile .panel,
+body.is-mobile .hero-region-pill,
+body.is-mobile .calibration-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (pointer: coarse), (max-width: 1024px) {
+  :root {
+    --glass: rgba(8, 15, 30, 0.90);
+    --glass-strong: rgba(7, 13, 27, 0.96);
+  }
+  .hud-brand,
+  .pill-group,
+  .hud-actions > .hud-btn,
+  .gesture-toolbar,
+  .hover-pill,
+  .region-dock,
+  .panel,
+  .hero-region-pill,
+  .calibration-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Compact panel layout for 720p TVs & landscape tablets so everything fits without scrolling */
+@media (max-height: 820px) and (min-width: 821px) {
+  .hud-top { top: 10px; }
+  .panel {
+    top: 60px;
+    bottom: 66px;
+    border-radius: 18px;
+    width: min(500px, calc(100vw - 32px));
+  }
+  .hero-banner { height: 112px; }
+  .hero-banner.is-country-hero { height: 86px; }
+  .hero-banner.is-country-hero .hero-flag { font-size: 2.35rem; }
+  .hero-top-row { top: 8px; left: 12px; right: 10px; }
+  .hero-bottom { bottom: 8px; left: 12px; right: 12px; gap: 8px; }
+  .hero-title-wrap h2 { font-size: 1.28rem; }
+  .hero-badge { margin-top: 2px; font-size: 0.72rem; }
+  .panel-scroll {
+    padding: 8px 11px 10px;
+    gap: 8px;
+  }
+  .clock-card, .stat-tile { padding: 7px 10px; border-radius: 11px; }
+  .clock-side strong { font-size: 0.88rem; }
+  .stat-tile strong { font-size: 0.84rem; }
+  .explorer-split { grid-template-columns: 72px minmax(0, 1fr); gap: 8px; }
+  .vertical-tabs { gap: 5px; }
+  .v-tab { padding: 5px 4px; gap: 2px; border-radius: 11px; font-size: 0.66rem; }
+  .v-tab img { width: 23px; height: 23px; border-radius: 7px; }
+  .topic-card { padding: 10px 12px; gap: 7px; border-radius: 14px; }
+  .topic-art-wrap { max-height: 175px; border-radius: 10px; }
+  .fact-text { font-size: 0.87rem; line-height: 1.38; }
+  .phrases-grid { gap: 5px; }
+  .phrase-tile { padding: 6px 8px; border-radius: 10px; }
+  .phrase-local { font-size: 0.83rem; }
+  .phrase-en { font-size: 0.7rem; }
+  .climate-widget { gap: 4px; padding: 8px 10px; }
+  .region-dock { bottom: 10px; padding: 4px; flex-wrap: nowrap; }
+  .region-btn { padding: 7px 12px; font-size: 0.82rem; }
+}
+
+@media (max-width: 1120px) and (min-width: 601px) {
+  .region-dock {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 5px;
+    bottom: 10px;
+  }
+  .region-btn {
+    padding: 7px 11px;
+    font-size: 0.8rem;
+  }
+  .panel {
+    bottom: 64px;
+  }
+}
+
 @media (max-width: 820px) {
   .hud-brand { max-width: calc(100vw - 32px); }
   .hud-actions { width: 100%; justify-content: flex-start; }
@@ -832,11 +964,16 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
     top: auto;
     left: 10px;
     right: 10px;
-    bottom: 76px;
+    bottom: 64px;
     width: auto;
     max-height: 60dvh;
   }
-  .hero-banner { height: 118px; }
+  .hero-banner { height: 112px; }
+  .hero-banner.is-country-hero { height: 88px; }
+  .panel-scroll { padding: 9px 11px 10px; gap: 8px; }
+  .topic-card { padding: 10px 11px; gap: 7px; }
+  .topic-art-wrap { max-height: 155px; }
+  .fact-text { font-size: 0.88rem; line-height: 1.4; }
   .explorer-split { grid-template-columns: 70px minmax(0, 1fr); }
   .v-tab { padding: 5px 4px; gap: 2px; font-size: 0.66rem; }
   .v-tab img { width: 24px; height: 24px; }
@@ -849,8 +986,15 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
     border-radius: 16px;
   }
   .region-dock {
-    border-radius: 18px;
+    border-radius: 999px;
     bottom: 10px;
+    gap: 4px;
+    padding: 5px;
   }
-  .region-btn { padding: 7px 11px; font-size: 0.8rem; }
+  .region-btn { padding: 7px 10px; font-size: 0.78rem; }
+}
+
+@media (max-width: 600px) {
+  .panel { bottom: 96px; max-height: 58dvh; }
+  .region-dock { border-radius: 18px; flex-wrap: wrap; }
 }
