@@ -6,6 +6,7 @@ import {
   CALIBRATION_PRESETS,
   HandCalibrator,
 } from '../src/calibration.mjs';
+import { isMobileDevice, recommendedVideoConstraints } from '../src/camera.mjs';
 import { AirExploreController, GlobeController } from '../src/gestures.mjs';
 import {
   latLonToScreen,
@@ -459,4 +460,30 @@ test('strict QE: zero missing capitals, zero subregion leaks, zero cross-country
     assert.match(joined, expectedPhrase, `${iso} missing expected greeting in: ${joined}`);
     assert.ok(!forbiddenLeak.test(joined), `${iso} leaked wrong Asian language phrases: ${joined}`);
   }
+});
+
+test('mobile/tablet camera helpers select lightweight constraints and detect devices safely', () => {
+  assert.equal(isMobileDevice(null), false);
+  assert.equal(isMobileDevice({ navigator: { userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)' } }), true);
+  assert.equal(isMobileDevice({ navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)' } }), true);
+  assert.equal(isMobileDevice({
+    navigator: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)', maxTouchPoints: 0 },
+    matchMedia: () => ({ matches: false }),
+    innerWidth: 1440,
+    innerHeight: 900,
+  }), false);
+  assert.equal(isMobileDevice({
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 5 },
+    matchMedia: () => ({ matches: true }),
+    innerWidth: 1194,
+    innerHeight: 834,
+  }), true);
+
+  const mobile = recommendedVideoConstraints(true);
+  const desktop = recommendedVideoConstraints(false);
+  assert.equal(mobile.width.ideal, 640);
+  assert.equal(mobile.height.ideal, 480);
+  assert.equal(mobile.frameRate.max, 30);
+  assert.equal(desktop.width.ideal, 1280);
+  assert.equal(desktop.height.ideal, 720);
 });

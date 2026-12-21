@@ -1,6 +1,6 @@
-# Engineering & UX Learnings (v0.1.0 → v1.1.0)
+# Engineering & UX Learnings (v0.1.0 → v1.1.1)
 
-Key discoveries, bugs caught during real webcam testing, and architectural decisions from bringing **Globe Explorer** to `v1.1.0` ([https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)).
+Key discoveries, bugs caught during real webcam testing, and architectural decisions from bringing **Globe Explorer** to `v1.1.1` ([https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)).
 
 ## What changed from the original plan
 
@@ -28,10 +28,12 @@ Key discoveries, bugs caught during real webcam testing, and architectural decis
 10. **Brisk thumb-index taps eaten by `minPinchMs`:** Combining `confirmFrames = 2` (66ms) with `minPinchMs = 80` dropped fast human taps. Dropping `minPinchMs` to `0`, keeping the cursor on index tip during taps, and lerping globe targets at 60fps (`camTarget`) made pinch-tap & turning dramatically smoother.
 11. **Phantom edge hands & background globe drift:** Added `confirmFrames`, edge-margin checks for 2-hand zoom, smoothed `zoomGap`, and `lockGlobe` whenever hovering anywhere inside `#panel` or HUD docks.
 12. **Cross-country phrase & subregion-as-capital leaks:** Falling back to continent phrases put Japanese/Hindi/Mandarin/Thai on Sri Lanka, Myanmar, Afghanistan, Pakistan, Iran, and Saudi Arabia, and falling back to `subregion` printed `"Southern..."` as capitals. Fixed by backfilling all 176 real capitals, deleting the continent phrase fallback for countries, and adding strict QE assertions.
+13. **Mobile/TV mirroring lag (stacked blurs + 120fps idle loop + 4K readback):** Stacking 9 `backdrop-filter: blur(...)` layers over WebGL + `<video>`, running MediaPipe CPU-only at 720p, calling `getImageData()` on a 4K image (~32 MB), and redrawing at 60–120fps when only a marker pin pulsed crushed phone/tablet FPS. Fixed with GPU-first `640×480` camera + ~20Hz throttle, dynamic DPR (`1.0x`/`1.25x`), WebGL dirty-state caching, zero mobile blurs, and a low-cost idle pulse timer.
+14. **Fixed `left: 50%` dock shrink-wrapping to `50vw`:** Without `width: max-content;`, `.region-dock` shrunk to half the viewport width and wrapped onto 2 rows behind the panel on `1024×768` tablets. Adding `width: max-content;` keeps all 6 region pills cleanly single-row across desktop and tablet sizes.
 
 ## Principles for next phases
 
 - **Keep camera interaction effortless for kids:** Prefer large floating targets, dwell rings, and calm smoothing over complex multi-finger chords.
-- **Test locally before pushing:** Run `npm test` (`15/15` passing) and verify with real webcam lighting before tagging a release.
+- **Test locally before pushing:** Run `npm test` (`24/24` passing) and verify with real webcam lighting / target viewports before tagging a release.
 - **Stay zero-build & lightweight:** Vanilla ES modules + WebGL keep GitHub Pages deployment instant and offline-friendly.
 - **Maintain dual sync:** Every milestone updates GitHub (`main` + tag) and mirrors `README.md`, `ROADMAP.md`, and `LEARNINGS.md` to Google Drive.

@@ -6,7 +6,7 @@ import {
   loadSavedCalibration,
   saveCalibration,
 } from './calibration.mjs';
-import { cameraFrame, loadHandLandmarker } from './camera.mjs';
+import { cameraFrame, isMobileDevice, loadHandLandmarker, recommendedVideoConstraints } from './camera.mjs';
 import { AirExploreController } from './gestures.mjs';
 import {
   clamp,
@@ -58,6 +58,10 @@ const calRestartBtn = el('cal-restart');
 const dwellButtons = [...document.querySelectorAll('.mini-btn[data-dwell]')];
 
 const panel = el('panel');
+const panelScroll = el('panel-scroll');
+const panelScrollBar = el('panel-scroll-bar');
+const panelScrollUp = el('panel-scroll-up');
+const panelScrollDown = el('panel-scroll-down');
 const panelRegion = el('panel-region');
 const panelTitle = el('panel-title');
 const panelBody = el('panel-body');
@@ -179,10 +183,22 @@ let landmarker;
 let cameraActive = false;
 let cameraGeneration = 0;
 let loopRaf = 0;
+let pulseTimer = 0;
+let wheelSettleTimer = 0;
 let lastVideoTime = -1;
+let lastDetectAt = 0;
+let lastPulseDrawAt = 0;
+let wasCamMoving = false;
 let latestFrame = emptyFrame;
 let calibrating = false;
 let statusMessage = '';
+
+const isMobile = isMobileDevice();
+if (typeof document !== 'undefined') {
+  document.body.classList.toggle('is-mobile', isMobile);
+}
+const DETECT_INTERVAL_MS = isMobile ? 50 : 0; // ~20Hz max inference on phones/tablets
+const PULSE_INTERVAL_MS = isMobile ? 110 : 55; // low-cost marker pulse when globe is idle
 
 // Pointer drag state (with velocity tracking for smooth inertia)
 let pointerDown = false;
@@ -329,7 +345,21 @@ function getMarkersForSelection() {
   }));
 }
 
-function draw() {
+function updatePanelScrollControls() {
+  if (!panelScroll || !panelScrollBar || panel.hidden) {
+    if (panelScrollBar) panelScrollBar.hidden = true;
+    return;
+  }
+  const maxScroll = panelScroll.scrollHeight - panelScroll.clientHeight;
+  const overflows = maxScroll > 4;
+  panelScrollBar.hidden = !overflows;
+  if (overflows) {
+    panelScrollUp.disabled = panelScroll.scrollTop <= 2;
+    panelScrollDown.disabled = panelScroll.scrollTop >= maxScroll - 2;
+  }
+}
+
+function draw(interacting = false) {
   if (!renderer) return;
   const elapsed = (performance.now() - pulseStart) / 1000;
   const state = calibrating ? { ...exploreState, visible: false, pinches: [] } : exploreState;
@@ -342,6 +372,7 @@ function draw() {
     labels: calibrating ? [] : continentLabels,
     pulse: elapsed,
     showStars: !cameraActive && activeMode === 'explore',
+    interacting,
   });
 }
 
@@ -372,11 +403,34 @@ function animateToLatLon(lat, lon, targetDiameter = null, durationMs = 560) {
   ensureExploreRaf();
 }
 
+function clearExploreTimers() {
+  if (loopRaf) cancelAnimationFrame(loopRaf);
+  loopRaf = 0;
+  if (pulseTimer) clearTimeout(pulseTimer);
+  pulseTimer = 0;
+}
+
+function scheduleIdlePulse() {
+  if (pulseTimer || loopRaf || activeMode !== 'explore' || !activeFactId) return;
+  pulseTimer = setTimeout(() => {
+    pulseTimer = 0;
+    if (activeMode !== 'explore' || !activeFactId || pointerDown || animatingView) return;
+    lastPulseDrawAt = performance.now();
+    draw(false);
+    scheduleIdlePulse();
+  }, PULSE_INTERVAL_MS);
+}
+
 function ensureExploreRaf() {
-  if (loopRaf || activeMode !== 'explore') return;
+  if (activeMode !== 'explore') return;
+  if (pulseTimer) {
+    clearTimeout(pulseTimer);
+    pulseTimer = 0;
+  }
+  if (loopRaf) return;
   const tick = (now) => {
     loopRaf = 0;
-    let keepGoing = false;
+    let isMoving = false;
 
     if (animatingView) {
       const t = Math.min(1, (now - animatingView.startedAt) / animatingView.durationMs);
@@ -384,7 +438,7 @@ function ensureExploreRaf() {
       exploreState.yaw = wrapYaw(animatingView.startYaw + animatingView.deltaYaw * eased);
       exploreState.pitch = animatingView.startPitch + (animatingView.targetPitch - animatingView.startPitch) * eased;
       exploreState.diameter = animatingView.startDiameter + (animatingView.targetDiameter - animatingView.startDiameter) * eased;
-      if (t < 1) keepGoing = true;
+      if (t < 1) isMoving = true;
       else animatingView = null;
     } else if (Math.abs(inertia.vyaw) > 0.015 || Math.abs(inertia.vpitch) > 0.015) {
       const dt = Math.min(0.05, Math.max(0.001, (now - inertia.lastAt) / 1000));
@@ -394,14 +448,17 @@ function ensureExploreRaf() {
       const decay = Math.exp(-3.4 * dt);
       inertia.vyaw *= decay;
       inertia.vpitch *= decay;
-      keepGoing = true;
+      isMoving = true;
     } else {
       stopInertia();
     }
 
-    if (activeFactId) keepGoing = true;
-    draw();
-    if (keepGoing && activeMode === 'explore') loopRaf = requestAnimationFrame(tick);
+    draw(isMoving);
+    if (isMoving && activeMode === 'explore') {
+      loopRaf = requestAnimationFrame(tick);
+    } else if (activeFactId && activeMode === 'explore') {
+      scheduleIdlePulse();
+    }
   };
   loopRaf = requestAnimationFrame(tick);
 }
@@ -577,8 +634,14 @@ function renderFact(record, factId) {
 
   // Country-specific Pixar-style 3D character illustration card (graceful fallback if image not present).
   if (fact.image) {
-    topicArt.onerror = () => { topicArtWrap.hidden = true; };
-    topicArt.onload = () => { topicArtWrap.hidden = false; };
+    topicArt.onerror = () => {
+      topicArtWrap.hidden = true;
+      updatePanelScrollControls();
+    };
+    topicArt.onload = () => {
+      topicArtWrap.hidden = false;
+      updatePanelScrollControls();
+    };
     topicArt.src = fact.image;
     topicArt.alt = `${record.name} — ${fact.topic}: ${fact.placeName}`;
   } else {
@@ -634,6 +697,9 @@ function renderFact(record, factId) {
     tab.classList.toggle('active', isActive);
     tab.setAttribute('aria-selected', String(isActive));
   }
+  panelScroll.scrollTop = 0;
+  updatePanelScrollControls();
+  requestAnimationFrame(updatePanelScrollControls);
   draw();
   if (activeMode === 'explore') ensureExploreRaf();
 }
@@ -678,6 +744,7 @@ function applyHeroBanner(regionId, flag, eyebrow, title, isCountry = false) {
   // Show regional illustrated artwork for continent views; keep country views clean & tailored
   // so unrelated countries (e.g. Turkey / Indonesia) don't show a giant panda!
   if (!isCountry && regionMeta.image) {
+    heroImage.onload = updatePanelScrollControls;
     heroImage.src = regionMeta.image;
     heroImage.alt = `${eyebrow} illustrated scene`;
     heroImage.hidden = false;
@@ -779,6 +846,7 @@ function closePanel() {
   selectedCountryExtra = null;
   selectedPlaceCoords = null;
   panel.hidden = true;
+  panelScrollBar.hidden = true;
   activeFactId = null;
   selectedId = null;
   selectedIsRegion = false;
@@ -804,10 +872,12 @@ function pickRandomCountry() {
 
 function canvasPointToLatLon(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
-  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  if (!rect.width || !rect.height) return null;
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
   return screenToLatLon(
-    (clientX - rect.left) * ratio,
-    (clientY - rect.top) * ratio,
+    (clientX - rect.left) * scaleX,
+    (clientY - rect.top) * scaleY,
     canvas.width,
     canvas.height,
     exploreState,
@@ -831,13 +901,14 @@ function isOverUiOverlay(vx, vy) {
 
 function stopCamera() {
   cameraGeneration += 1;
-  cancelAnimationFrame(loopRaf);
-  loopRaf = 0;
+  clearExploreTimers();
   stream?.getTracks().forEach((track) => track.stop());
   stream = undefined;
   if (landmarker) landmarker.close();
   landmarker = undefined;
   cameraActive = false;
+  lastDetectAt = 0;
+  wasCamMoving = false;
   video.srcObject = null;
   video.hidden = true;
   latestFrame = emptyFrame;
@@ -886,8 +957,9 @@ function cameraLoop(now) {
   try {
     let needsDraw = false;
 
-    if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    if (video.readyState >= 2 && video.currentTime !== lastVideoTime && now - lastDetectAt >= DETECT_INTERVAL_MS) {
       lastVideoTime = video.currentTime;
+      lastDetectAt = now;
       latestFrame = cameraFrame(landmarker.detectForVideo(video, now), video.videoWidth, video.videoHeight, now);
       needsDraw = true;
 
@@ -1049,6 +1121,7 @@ function cameraLoop(now) {
     }
 
     // 60fps smooth interpolation toward camTarget (zero step-chop between webcam frames!).
+    let isMoving = false;
     if (!calibrating) {
       const yawDiff = shortestYawDelta(exploreState.yaw, camTarget.yaw);
       const pitchDiff = camTarget.pitch - exploreState.pitch;
@@ -1057,12 +1130,20 @@ function cameraLoop(now) {
         exploreState.yaw = wrapYaw(exploreState.yaw + yawDiff * 0.22);
         exploreState.pitch = clamp(exploreState.pitch + pitchDiff * 0.22, MIN_PITCH, MAX_PITCH);
         exploreState.diameter = clamp(exploreState.diameter + diamDiff * 0.20, 0.26, 2.80);
+        isMoving = true;
         needsDraw = true;
       }
-      if (activeFactId) needsDraw = true;
+      if (activeFactId && !needsDraw && now - lastPulseDrawAt >= PULSE_INTERVAL_MS) {
+        lastPulseDrawAt = now;
+        needsDraw = true;
+      }
     }
 
-    if (needsDraw) draw();
+    // One crisp settle frame after motion stops on mobile/tablet.
+    if (wasCamMoving && !isMoving) needsDraw = true;
+    wasCamMoving = isMoving;
+
+    if (needsDraw) draw(isMoving);
     loopRaf = requestAnimationFrame(cameraLoop);
   } catch (error) {
     stopCamera();
@@ -1080,7 +1161,7 @@ async function startCamera() {
   setStatus('Connecting camera & hand tracking…');
   try {
     const opened = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: recommendedVideoConstraints(isMobile),
       audio: false,
     });
     if (attempt !== cameraGeneration) {
@@ -1088,7 +1169,7 @@ async function startCamera() {
       return;
     }
     stream = opened;
-    const model = await loadHandLandmarker();
+    const model = await loadHandLandmarker({ isMobile });
     if (attempt !== cameraGeneration) {
       model.close();
       return;
@@ -1116,8 +1197,7 @@ function switchMode(next) {
     stopCamera();
     closeCalibration();
   }
-  cancelAnimationFrame(loopRaf);
-  loopRaf = 0;
+  clearExploreTimers();
   stopInertia();
   syncCamTargets();
   activeMode = next;
@@ -1127,12 +1207,13 @@ function switchMode(next) {
 
   if (next === 'explore') {
     setStatus('Drag to turn · Scroll/pinch to zoom · Tap any country.');
-    draw();
+    draw(false);
+    if (activeFactId) scheduleIdlePulse();
   } else {
     airController.reset();
     if (!cameraActive) startCamera();
     else loopRaf = requestAnimationFrame(cameraLoop);
-    draw();
+    draw(false);
   }
   updateModeButtons();
 }
@@ -1218,6 +1299,15 @@ btnPresetDefault.addEventListener('click', () => {
 calSkipBtn.addEventListener('click', closeCalibration);
 calRestartBtn.addEventListener('click', openCalibration);
 panelClose.addEventListener('click', closePanel);
+panelScrollUp.addEventListener('click', () => {
+  const step = Math.max(140, Math.round(panelScroll.clientHeight * 0.65));
+  panelScroll.scrollBy({ top: -step, behavior: 'smooth' });
+});
+panelScrollDown.addEventListener('click', () => {
+  const step = Math.max(140, Math.round(panelScroll.clientHeight * 0.65));
+  panelScroll.scrollBy({ top: step, behavior: 'smooth' });
+});
+panelScroll.addEventListener('scroll', updatePanelScrollControls, { passive: true });
 
 for (const btn of regionButtons) {
   btn.addEventListener('click', () => {
@@ -1275,7 +1365,7 @@ canvas.addEventListener('pointermove', (e) => {
       exploreState.pitch = clamp(exploreState.pitch + dpitch, MIN_PITCH, MAX_PITCH);
       dragVelYaw = dragVelYaw * 0.55 + (dyaw / dt) * 0.45;
       dragVelPitch = dragVelPitch * 0.55 + (dpitch / dt) * 0.45;
-      draw();
+      draw(true);
     }
     return;
   }
@@ -1334,7 +1424,12 @@ canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   const factor = e.deltaY < 0 ? 1.12 : 0.89;
   exploreState.diameter = clamp(exploreState.diameter * factor, 0.26, 2.80);
-  draw();
+  draw(true);
+  clearTimeout(wheelSettleTimer);
+  wheelSettleTimer = setTimeout(() => {
+    wheelSettleTimer = 0;
+    draw(false);
+  }, 120);
 }, { passive: false });
 
 canvas.addEventListener('pointerleave', () => {
@@ -1345,7 +1440,11 @@ canvas.addEventListener('pointerleave', () => {
   draw();
 });
 
-new ResizeObserver(draw).observe(stage);
+new ResizeObserver(() => {
+  draw(false);
+  updatePanelScrollControls();
+}).observe(stage);
+new ResizeObserver(updatePanelScrollControls).observe(panel);
 window.addEventListener('pagehide', stopCamera);
 
 async function loadBestTexture() {
@@ -1409,8 +1508,10 @@ try {
     }
   } catch { /* fallback gracefully to all-countries / regional packs */ }
 
-  const countryMask = buildRegionMask(countriesGeoJson, 1024, 512);
-  renderer = new GlobeRenderer(canvas, texture, countryMask);
+  const maskW = isMobile ? 512 : 1024;
+  const maskH = isMobile ? 256 : 512;
+  const countryMask = buildRegionMask(countriesGeoJson, maskW, maskH);
+  renderer = new GlobeRenderer(canvas, texture, countryMask, { isMobile });
   renderer.setGeoJson(countriesGeoJson, regionsGeoJson);
   updateProfileUI();
   updateDwellUI();

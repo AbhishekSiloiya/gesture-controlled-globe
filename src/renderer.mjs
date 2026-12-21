@@ -130,6 +130,15 @@ function createStarfield(count = 160) {
   return stars;
 }
 
+function extractImageData(image) {
+  const texture = document.createElement('canvas');
+  texture.width = image.width;
+  texture.height = image.height;
+  const context = texture.getContext('2d');
+  context.drawImage(image, 0, 0);
+  return context.getImageData(0, 0, texture.width, texture.height);
+}
+
 export async function loadGlobeTexture(url) {
   const image = new Image();
   image.crossOrigin = 'anonymous';
@@ -138,25 +147,25 @@ export async function loadGlobeTexture(url) {
   if (image.width !== image.height * 2) {
     throw new Error('The Earth texture must have a 2:1 aspect ratio.');
   }
-  const texture = document.createElement('canvas');
-  texture.width = image.width;
-  texture.height = image.height;
-  const context = texture.getContext('2d');
-  context.drawImage(image, 0, 0);
-  const imageData = context.getImageData(0, 0, texture.width, texture.height);
-  return { image, imageData };
+  // Defer synchronous 4K getImageData() readback — WebGL uploads the Image directly.
+  return { image, imageData: null };
 }
 
 export class GlobeRenderer {
-  constructor(canvas, loadedTexture, regionMask = null) {
+  constructor(canvas, loadedTexture, regionMask = null, options = {}) {
     this.canvas = canvas;
     this.context = canvas.getContext('2d');
     this.earthImage = loadedTexture.image ?? null;
-    this.texture = loadedTexture.imageData ?? loadedTexture;
+    this.texture = loadedTexture.imageData ?? (loadedTexture.image ? null : loadedTexture);
     this.regionMask = regionMask;
+    this.isMobile = Boolean(options.isMobile);
     this.geojson = null;
     this.regionGeojson = null;
-    this.stars = createStarfield(160);
+    this.labelCandidates = [];
+    this.textWidthCache = new Map();
+    this.lastGlKey = '';
+    this.renderRatio = 1;
+    this.stars = createStarfield(this.isMobile ? 70 : 160);
     this.glCanvas = document.createElement('canvas');
     this.gl = null;
     this.initWebGL();
@@ -166,11 +175,25 @@ export class GlobeRenderer {
   setGeoJson(geojson, regionGeojson = null) {
     this.geojson = geojson;
     if (regionGeojson) this.regionGeojson = regionGeojson;
+    // Pre-filter and pre-sort label candidates once instead of every animation frame.
+    this.labelCandidates = (geojson?.features ?? [])
+      .filter((f) => f.properties?.center && f.properties?.regionId !== 'antarctica')
+      .map((f) => f.properties)
+      .sort((a, b) => (b.population || 0) - (a.population || 0));
+    this.textWidthCache.clear();
   }
 
   setRegionMask(mask) {
     this.regionMask = mask;
+    this.lastGlKey = '';
     if (this.gl) this.uploadMaskTexture(mask);
+  }
+
+  getTargetRatio(interacting = false) {
+    if (this.isMobile) {
+      return interacting ? 1.0 : Math.min(1.25, window.devicePixelRatio || 1);
+    }
+    return Math.min(2, window.devicePixelRatio || 1);
   }
 
   initWebGL() {
@@ -257,6 +280,9 @@ export class GlobeRenderer {
   }
 
   initFallback2D() {
+    if (!this.texture && this.earthImage) {
+      this.texture = extractImageData(this.earthImage);
+    }
     this.surface = document.createElement('canvas');
     this.surface.width = this.surface.height = 512;
     this.surfaceContext = this.surface.getContext('2d');
@@ -284,23 +310,40 @@ export class GlobeRenderer {
 
   drawWebGLGlobe(width, height, state, selectedCode, hoveredCode) {
     const gl = this.gl;
-    if (this.glCanvas.width !== width || this.glCanvas.height !== height) {
-      this.glCanvas.width = width;
-      this.glCanvas.height = height;
+    const hasMask = this.maskTex && this.regionMask ? 1 : 0;
+    const glKey = [
+      width,
+      height,
+      state.x.toFixed(4),
+      state.y.toFixed(4),
+      state.diameter.toFixed(4),
+      state.yaw.toFixed(5),
+      (state.pitch ?? 0.15).toFixed(5),
+      selectedCode,
+      hoveredCode,
+      hasMask,
+    ].join('|');
+
+    if (this.glCanvas.width !== width || this.glCanvas.height !== height || glKey !== this.lastGlKey) {
+      if (this.glCanvas.width !== width || this.glCanvas.height !== height) {
+        this.glCanvas.width = width;
+        this.glCanvas.height = height;
+      }
+      gl.viewport(0, 0, width, height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(this.program);
+      gl.uniform2f(this.uniforms.resolution, width, height);
+      gl.uniform2f(this.uniforms.center, state.x * width, state.y * height);
+      gl.uniform1f(this.uniforms.radius, state.diameter * height * 0.5);
+      gl.uniform1f(this.uniforms.yaw, state.yaw);
+      gl.uniform1f(this.uniforms.pitch, state.pitch ?? 0.15);
+      gl.uniform1f(this.uniforms.hasMask, hasMask);
+      gl.uniform1f(this.uniforms.selectedCode, selectedCode);
+      gl.uniform1f(this.uniforms.hoveredCode, hoveredCode);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      this.lastGlKey = glKey;
     }
-    gl.viewport(0, 0, width, height);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(this.program);
-    gl.uniform2f(this.uniforms.resolution, width, height);
-    gl.uniform2f(this.uniforms.center, state.x * width, state.y * height);
-    gl.uniform1f(this.uniforms.radius, state.diameter * height * 0.5);
-    gl.uniform1f(this.uniforms.yaw, state.yaw);
-    gl.uniform1f(this.uniforms.pitch, state.pitch ?? 0.15);
-    gl.uniform1f(this.uniforms.hasMask, this.maskTex && this.regionMask ? 1 : 0);
-    gl.uniform1f(this.uniforms.selectedCode, selectedCode);
-    gl.uniform1f(this.uniforms.hoveredCode, hoveredCode);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.context.drawImage(this.glCanvas, 0, 0, width, height);
   }
 
@@ -416,12 +459,8 @@ export class GlobeRenderer {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
 
-    // Prioritize larger countries first so major names win collision checks cleanly.
-    const candidates = this.geojson.features
-      .filter((f) => f.properties?.center && f.properties?.regionId !== 'antarctica')
-      .map((f) => f.properties)
-      .sort((a, b) => (b.population || 0) - (a.population || 0));
-
+    // Reuse pre-sorted candidates and cached text widths so zero allocations/sorts happen per frame.
+    const candidates = this.labelCandidates;
     const placed = [];
     const padX = 8 * ratio;
     const padY = 6 * ratio;
@@ -431,7 +470,12 @@ export class GlobeRenderer {
       const pt = latLonToScreen(lat, lon, width, height, state);
       if (!pt.visible || pt.z < 0.24) continue;
 
-      const textW = context.measureText(country.name).width;
+      const cacheKey = `${fontPx}:${country.name}`;
+      let textW = this.textWidthCache.get(cacheKey);
+      if (textW === undefined) {
+        textW = context.measureText(country.name).width;
+        this.textWidthCache.set(cacheKey, textW);
+      }
       const box = {
         x1: pt.x - textW / 2 - padX,
         x2: pt.x + textW / 2 + padX,
@@ -500,7 +544,7 @@ export class GlobeRenderer {
   }
 
   render(frame, state, showTracking, options = {}) {
-      const {
+    const {
       selectedRegionId = null,
       hoveredRegionId = null,
       selectedIsRegion = false,
@@ -509,10 +553,12 @@ export class GlobeRenderer {
       labels = [],
       pulse = 0,
       showStars = false,
+      interacting = false,
     } = options;
 
     const { canvas, context } = this;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const ratio = this.getTargetRatio(interacting);
+    this.renderRatio = ratio;
     const width = Math.round(canvas.clientWidth * ratio);
     const height = Math.round(canvas.clientHeight * ratio);
     if (!width || !height) return;
@@ -549,8 +595,9 @@ export class GlobeRenderer {
         this.drawFallback2DGlobe(width, height, state);
       }
 
-      // Smooth anti-aliased country borders (subtle atlas lines when zoomed in).
-      if (state.diameter >= 0.85) {
+      // Smooth anti-aliased country borders (skip while actively moving on mobile to stay silky).
+      const gridThreshold = this.isMobile ? 1.15 : 0.85;
+      if (state.diameter >= gridThreshold && !(this.isMobile && interacting)) {
         this.drawSubtleCountryGrid(width, height, state, ratio);
       }
 
