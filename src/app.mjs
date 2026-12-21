@@ -7,7 +7,7 @@ import {
   saveCalibration,
 } from './calibration.mjs';
 import { cameraFrame, isMobileDevice, loadHandLandmarker, recommendedVideoConstraints } from './camera.mjs';
-import { AirExploreController } from './gestures.mjs';
+import { AirExploreController, TABLET_TRACKING_TIMEOUT_MS, TabletCameraController } from './gestures.mjs';
 import {
   clamp,
   MAX_PITCH,
@@ -20,8 +20,10 @@ import {
 import { buildRegionMask, findNearestCountryAt, findRegionAt, getRegionById } from './regions.mjs';
 import { GlobeRenderer, loadGlobeTexture } from './renderer.mjs';
 
-const DWELL_STORAGE_KEY = 'gesture-globe-dwell-ms-v1';
+const DWELL_STORAGE_KEY = 'gesture-globe-dwell-ms-v2';
 const DWELL_COOLDOWN_MS = 750;
+const DWELL_GRACE_MS = 350;
+const COUNTRY_DWELL_MOVE_PX = 48;
 const RING_CIRCUMFERENCE = 2 * Math.PI * 20;
 const REGION_IDS = ['africa', 'asia', 'europe', 'north-america', 'south-america', 'oceania'];
 
@@ -34,6 +36,8 @@ const gestureStrip = el('gesture-strip');
 const dwellHintChip = el('dwell-hint-chip');
 const hoverReadout = el('hover-readout');
 const gestureToolbar = el('gesture-toolbar');
+const hud = document.querySelector('.hud-top');
+const bottomControls = el('bottom-controls');
 const profileName = el('profile-name');
 const calOverlay = el('calibration-overlay');
 const calHint = el('cal-hint');
@@ -45,6 +49,9 @@ const dwellProgressEl = el('dwell-progress');
 
 const modeExploreBtn = el('mode-explore');
 const modeCameraBtn = el('mode-camera');
+const tabletCameraBtn = el('tablet-camera-toggle');
+const tabletZoom = el('tablet-zoom');
+const tabletZoomButtons = [...tabletZoom.querySelectorAll('button')];
 const surpriseBtn = el('surprise');
 const soundToggleBtn = el('sound-toggle');
 const cameraBtn = el('camera');
@@ -111,12 +118,13 @@ function loadDwellMs() {
     const val = Number(localStorage.getItem(DWELL_STORAGE_KEY));
     if (val === 1500 || val === 2000 || val === 3000) return val;
   } catch { /* ignore */ }
-  return 3000;
+  return 2000;
 }
 
 let dwellMs = loadDwellMs();
 let activeCalibration = loadSavedCalibration() ?? CALIBRATION_PRESETS.default;
 const airController = new AirExploreController(buildCalibratedSettings(activeCalibration));
+const tabletController = new TabletCameraController(buildCalibratedSettings(activeCalibration));
 const calibrator = new HandCalibrator();
 
 function defaultDiameter() {
@@ -173,8 +181,10 @@ let pulseStart = performance.now();
 // Dwell-to-click state (shared by UI buttons AND small/large countries!)
 let hoveredUiEl = null;
 let dwellStartAt = 0;
+let dwellGraceAt = 0;
 let dwellCountryId = null;
 let countryDwellStartAt = 0;
+let countryDwellGraceAt = 0;
 let dwellCooldownUntil = 0;
 let dwellFiredTimeout = 0;
 
@@ -192,6 +202,14 @@ let wasCamMoving = false;
 let latestFrame = emptyFrame;
 let calibrating = false;
 let statusMessage = '';
+let tabletCameraSelected = false;
+let tabletTurn = null;
+let lastCameraFrameAt = 0;
+let tabletDwellTarget = null;
+let tabletDwellStartedAt = 0;
+let tabletDwellGraceAt = 0;
+let tabletDwellFired = false;
+let tabletDwellPoint = null;
 
 const isMobile = isMobileDevice();
 if (typeof document !== 'undefined') {
@@ -209,6 +227,11 @@ let pointerLastTime = 0;
 let pointerDragged = false;
 let dragVelYaw = 0;
 let dragVelPitch = 0;
+let tabletTouchUntil = 0;
+
+function isTabletCamera() {
+  return activeMode === 'camera' && tabletCameraSelected;
+}
 
 function formatPopulation(pop) {
   if (!pop || pop <= 0) return '—';
@@ -237,8 +260,10 @@ function setDwellRing(progress) {
 
 function resetDwell() {
   dwellStartAt = 0;
+  dwellGraceAt = 0;
   dwellCountryId = null;
   countryDwellStartAt = 0;
+  countryDwellGraceAt = 0;
   setDwellRing(0);
 }
 
@@ -299,6 +324,7 @@ function updateAirCursorUI(cursor, hint = '') {
   airCursorEl.hidden = false;
   airCursorEl.style.transform = `translate3d(${vx}px, ${vy}px, 0)`;
   airCursorEl.classList.toggle('pinching', Boolean(cursor.pinching));
+  airCursorEl.classList.toggle('label-left', isTabletCamera() && cursor.x > 0.63);
   if (hint) {
     airCursorLabel.textContent = hint;
     airCursorLabel.hidden = false;
@@ -309,21 +335,44 @@ function updateAirCursorUI(cursor, hint = '') {
 
 function updateProfileUI() {
   profileName.textContent = activeCalibration?.label ?? 'Standard hand';
-  airController.setConfig(buildCalibratedSettings(activeCalibration));
+  const config = buildCalibratedSettings(activeCalibration);
+  airController.setConfig(config);
+  tabletController.setConfig(config);
 }
 
 function updateModeButtons() {
   const isCam = activeMode === 'camera';
+  const tablet = isTabletCamera();
   modeExploreBtn.classList.toggle('active', !isCam);
   modeExploreBtn.setAttribute('aria-pressed', String(!isCam));
   modeCameraBtn.classList.toggle('active', isCam);
   modeCameraBtn.setAttribute('aria-pressed', String(isCam));
+  tabletCameraBtn.hidden = !isCam || !isMobile || calibrating;
+  tabletCameraBtn.setAttribute('aria-pressed', String(tablet));
+  tabletZoom.hidden = !tablet || calibrating;
+  document.body.classList.toggle('tablet-camera', tablet);
+  document.body.classList.toggle('is-calibrating', calibrating);
+  document.body.classList.toggle('is-tracking', tablet && cameraActive && !calibrating);
 
   gestureToolbar.hidden = !isCam;
   gestureStrip.hidden = !isCam || calibrating;
-  feedback.hidden = isCam && !calibrating;
+  feedback.hidden = isCam && !calibrating && (!tablet || cameraActive);
   recenterBtn.hidden = calibrating;
   cameraBtn.textContent = cameraActive ? 'Stop' : 'Start';
+  panelScrollUp.textContent = tablet ? 'Back' : '▲ Up';
+  panelScrollDown.textContent = tablet ? 'Next' : '▼ More';
+  panelScrollUp.setAttribute('aria-label', tablet ? 'Previous page of country details' : 'Scroll panel up');
+  panelScrollDown.setAttribute('aria-label', tablet ? 'Next page of country details' : 'Scroll panel down');
+  updateTabletLayout();
+  updatePanelScrollControls();
+}
+
+function updateTabletLayout() {
+  if (!isTabletCamera()) return;
+  const top = Math.ceil(hud.getBoundingClientRect().bottom + 8);
+  const bottom = Math.ceil(document.documentElement.clientHeight - bottomControls.getBoundingClientRect().top + 8);
+  document.body.style.setProperty('--tablet-panel-top', `${top}px`);
+  document.body.style.setProperty('--tablet-panel-bottom', `${bottom}px`);
 }
 
 function getMarkersForSelection() {
@@ -350,10 +399,11 @@ function updatePanelScrollControls() {
     if (panelScrollBar) panelScrollBar.hidden = true;
     return;
   }
-  const maxScroll = panelScroll.scrollHeight - panelScroll.clientHeight;
-  const overflows = maxScroll > 4;
+  const footerHeight = isTabletCamera() ? panelScrollBar.offsetHeight : 0;
+  const overflows = panelScroll.scrollHeight - panelScroll.clientHeight - footerHeight > 4;
   panelScrollBar.hidden = !overflows;
   if (overflows) {
+    const maxScroll = panelScroll.scrollHeight - panelScroll.clientHeight;
     panelScrollUp.disabled = panelScroll.scrollTop <= 2;
     panelScrollDown.disabled = panelScroll.scrollTop >= maxScroll - 2;
   }
@@ -363,7 +413,7 @@ function draw(interacting = false) {
   if (!renderer) return;
   const elapsed = (performance.now() - pulseStart) / 1000;
   const state = calibrating ? { ...exploreState, visible: false, pinches: [] } : exploreState;
-  renderer.render(latestFrame, state, calibrating || activeMode === 'camera', {
+  renderer.render(latestFrame, state, calibrating || (activeMode === 'camera' && !isTabletCamera()), {
     selectedRegionId: calibrating ? null : selectedId,
     hoveredRegionId: calibrating ? null : hoveredCountryId,
     selectedIsRegion,
@@ -899,6 +949,121 @@ function isOverUiOverlay(vx, vy) {
   return Boolean(hit?.closest('#panel, .hud-top, .gesture-toolbar, .region-dock, .calibration-overlay'));
 }
 
+function findStickyControl(vx, vy, padding) {
+  const target = findInteractiveAtViewport(vx, vy);
+  if (target) return target;
+
+  // A small gap beside the highlighted control should not restart a dwell.
+  // An actual hit on another control still wins, and clipped content cannot be clicked.
+  const previous = hoveredUiEl;
+  if (!previous?.isConnected || previous.matches(':disabled') || !previous.getClientRects().length) return null;
+  const bounds = previous.getBoundingClientRect();
+  const scroll = previous.closest('.panel-scroll')?.getBoundingClientRect();
+  if (scroll && (vy < scroll.top || vy > scroll.bottom)) return null;
+  return vx >= bounds.left - padding && vx <= bounds.right + padding &&
+    vy >= bounds.top - padding && vy <= bounds.bottom + padding ? previous : null;
+}
+
+function findTabletControl(vx, vy) {
+  return findStickyControl(vx, vy, 18);
+}
+
+function resetTabletPointer() {
+  tabletController.reset();
+  tabletTurn = null;
+  tabletDwellTarget = null;
+  tabletDwellGraceAt = 0;
+  tabletDwellPoint = null;
+  hoveredCountryId = null;
+  setHoverPill('');
+  hideAirCursor();
+  resetDwell();
+}
+
+function updateTabletPointer(now) {
+  if (pointerDown || now < tabletTouchUntil) return false;
+
+  const before = hoveredCountryId;
+  const { cursor, turn } = tabletController.step(latestFrame, ({ x, y }) =>
+    !isOverUiOverlay(x * window.innerWidth, y * window.innerHeight) && Boolean(normalizedPointToLatLon(x, y)));
+  if (!cursor) {
+    if (before !== null || !airCursorEl.hidden) resetTabletPointer();
+    return before !== null;
+  }
+  if (turn && !tabletTurn) {
+    camTarget.yaw = exploreState.yaw;
+    camTarget.pitch = exploreState.pitch;
+  }
+  tabletTurn = turn;
+
+  const vx = cursor.x * window.innerWidth;
+  const vy = cursor.y * window.innerHeight;
+  const control = cursor.pinching ? null : findTabletControl(vx, vy);
+  const hit = !cursor.pinching && !control && !isOverUiOverlay(vx, vy)
+    ? normalizedPointToLatLon(cursor.x, cursor.y) : null;
+  const country = hit ? findCountrySmart(hit.lat, hit.lon, 1.15) : null;
+  const countryId = country?.selectable ? country.id : null;
+  hoveredCountryId = countryId;
+
+  const target = control ?? (countryId !== selectedId ? countryId : null);
+  const movedOnCountry = countryId && !control && tabletDwellPoint &&
+    Math.hypot(vx - tabletDwellPoint.x, vy - tabletDwellPoint.y) > COUNTRY_DWELL_MOVE_PX;
+
+  // Brief jitter off the target pauses the ring & keeps hover glow instead of restarting from zero!
+  if (!target && !cursor.pinching && tabletDwellTarget && !tabletDwellFired) {
+    if (!tabletDwellGraceAt) tabletDwellGraceAt = now;
+    if (now - tabletDwellGraceAt < DWELL_GRACE_MS) {
+      const progress = clamp((tabletDwellGraceAt - tabletDwellStartedAt) / dwellMs, 0, 1);
+      setDwellRing(progress);
+      updateAirCursorUI(cursor, 'Hold steady');
+      return before !== hoveredCountryId;
+    }
+    tabletDwellTarget = null;
+    tabletDwellGraceAt = 0;
+    tabletDwellPoint = null;
+  } else if (target === tabletDwellTarget && tabletDwellGraceAt) {
+    // Returned within grace window — resume smoothly where we left off.
+    tabletDwellStartedAt += (now - tabletDwellGraceAt);
+    tabletDwellGraceAt = 0;
+  }
+
+  setAirHoverElement(control, now);
+
+  if (target !== tabletDwellTarget || (movedOnCountry && !tabletDwellFired)) {
+    tabletDwellTarget = target;
+    tabletDwellGraceAt = 0;
+    tabletDwellPoint = { x: vx, y: vy };
+    tabletDwellStartedAt = Math.max(now, dwellCooldownUntil);
+    tabletDwellFired = false;
+  }
+
+  let hint = turn ? 'Turning Earth' : country?.name ?? '';
+  let progress = 0;
+  if (target && !tabletDwellFired && now >= tabletDwellStartedAt) {
+    const elapsed = now - tabletDwellStartedAt;
+    progress = elapsed / dwellMs;
+    const seconds = Math.max(1, Math.ceil((dwellMs - elapsed) / 1000));
+    hint = control ? `Hold ${seconds}s` : `${country.name} · ${seconds}s`;
+    if (progress >= 1) {
+      tabletDwellFired = true;
+      tabletDwellGraceAt = 0;
+      dwellCooldownUntil = now + DWELL_COOLDOWN_MS;
+      flashDwellFired();
+      if (control) {
+        sound.playDwellClick();
+        control.click();
+      } else {
+        sound.playOpenRegion();
+        openCountryPanel(country, false);
+      }
+      return true;
+    }
+  }
+  setDwellRing(progress);
+  updateAirCursorUI(cursor, hint);
+  return before !== hoveredCountryId;
+}
+
 function stopCamera() {
   cameraGeneration += 1;
   clearExploreTimers();
@@ -908,11 +1073,13 @@ function stopCamera() {
   landmarker = undefined;
   cameraActive = false;
   lastDetectAt = 0;
+  lastCameraFrameAt = 0;
   wasCamMoving = false;
   video.srcObject = null;
   video.hidden = true;
   latestFrame = emptyFrame;
   hideAirCursor();
+  if (isTabletCamera()) resetTabletPointer();
   updateModeButtons();
 }
 
@@ -935,6 +1102,7 @@ function openCalibration() {
   calibrating = true;
   calOverlay.hidden = false;
   hideAirCursor();
+  if (isTabletCamera()) resetTabletPointer();
   setStatus('Map your hands — keep them clearly visible.');
   updateModeButtons();
   updateCalibrationUI({
@@ -956,12 +1124,20 @@ function cameraLoop(now) {
   if (!cameraActive) return;
   try {
     let needsDraw = false;
+    const tablet = isTabletCamera();
+    const frameStep = lastCameraFrameAt ? Math.min(50, now - lastCameraFrameAt) / 1000 : 0;
+    lastCameraFrameAt = now;
+
+    if (tablet && now - lastDetectAt >= TABLET_TRACKING_TIMEOUT_MS && tabletController.cursor) {
+      needsDraw = hoveredCountryId !== null;
+      resetTabletPointer();
+    }
 
     if (video.readyState >= 2 && video.currentTime !== lastVideoTime && now - lastDetectAt >= DETECT_INTERVAL_MS) {
       lastVideoTime = video.currentTime;
       lastDetectAt = now;
       latestFrame = cameraFrame(landmarker.detectForVideo(video, now), video.videoWidth, video.videoHeight, now);
-      needsDraw = true;
+      needsDraw ||= !tablet || calibrating;
 
       if (calibrating) {
         const result = calibrator.update(latestFrame);
@@ -972,6 +1148,8 @@ function cameraLoop(now) {
           updateProfileUI();
           closeCalibration();
         }
+      } else if (tablet) {
+        needsDraw = updateTabletPointer(now) || needsDraw;
       } else {
         // Lock the background globe whenever the hand cursor is over the panel or any HUD dock.
         const prevX = airController.cursor.visible ? airController.cursor.x * window.innerWidth : null;
@@ -987,15 +1165,35 @@ function cameraLoop(now) {
 
         let uiTarget = null;
         if (res.cursor.visible && res.mode !== 'zooming' && res.mode !== 'rotating') {
-          uiTarget = findInteractiveAtViewport(vx, vy);
+          uiTarget = findStickyControl(vx, vy, 14);
         }
-        setAirHoverElement(uiTarget, now);
 
         let dwellLabel = '';
+        let inUiGrace = false;
+        if (!uiTarget && hoveredUiEl && dwellStartAt && res.cursor.visible && res.mode === 'pointing') {
+          if (!dwellGraceAt) dwellGraceAt = now;
+          if (now - dwellGraceAt < DWELL_GRACE_MS) {
+            inUiGrace = true;
+            const progress = clamp((dwellGraceAt - dwellStartAt) / dwellMs, 0, 1);
+            setDwellRing(progress);
+            dwellLabel = 'Hold steady';
+          } else {
+            dwellGraceAt = 0;
+          }
+        }
+        if (!inUiGrace) {
+          if (uiTarget && uiTarget === hoveredUiEl && dwellGraceAt) {
+            dwellStartAt += (now - dwellGraceAt);
+            dwellGraceAt = 0;
+          }
+          setAirHoverElement(uiTarget, now);
+        }
+
         if (uiTarget && now >= dwellCooldownUntil) {
           // Reset country dwell when switching to a UI button.
           dwellCountryId = null;
           countryDwellStartAt = 0;
+          countryDwellGraceAt = 0;
           if (!dwellStartAt) dwellStartAt = now;
           const elapsed = now - dwellStartAt;
           const progress = elapsed / dwellMs;
@@ -1010,9 +1208,10 @@ function cameraLoop(now) {
             sound.playDwellClick();
             target.click();
           }
-        } else {
+        } else if (!inUiGrace) {
           // Only reset UI button dwell — DO NOT wipe country hover-dwell state!
           dwellStartAt = 0;
+          dwellGraceAt = 0;
         }
 
         // Drive smooth targets (lerped at full 60fps below) — completely frozen while on the panel/HUD.
@@ -1032,7 +1231,7 @@ function cameraLoop(now) {
           countryDwellStartAt = 0;
           setHoverPill(`Zoom ${Math.round(exploreState.diameter * 100)}%`);
           cursorHint = 'Pull apart to zoom';
-        } else if (uiTarget) {
+        } else if (uiTarget || inUiGrace) {
           hoveredCountryId = null;
           dwellCountryId = null;
           countryDwellStartAt = 0;
@@ -1057,10 +1256,14 @@ function cameraLoop(now) {
             setDwellRing(0);
             cursorHint = 'Turning Earth';
           } else if (country?.selectable && country.id !== selectedId && now >= dwellCooldownUntil) {
-            // Smooth hover-dwell ring on countries (using the same 1.5s / 2s / 3s picker!).
-            if (dwellCountryId !== country.id) {
+            // Smooth hover-dwell ring on countries (with brief grace period so tiny wobbles don't reset!).
+            if (dwellCountryId === country.id && countryDwellGraceAt) {
+              countryDwellStartAt += (now - countryDwellGraceAt);
+              countryDwellGraceAt = 0;
+            } else if (dwellCountryId !== country.id) {
               dwellCountryId = country.id;
               countryDwellStartAt = now;
+              countryDwellGraceAt = 0;
             }
             const elapsed = now - countryDwellStartAt;
             const progress = elapsed / dwellMs;
@@ -1075,11 +1278,25 @@ function cameraLoop(now) {
               openCountryPanel(country, false);
             }
           } else {
-            dwellCountryId = null;
-            countryDwellStartAt = 0;
-            setDwellRing(0);
-            if (country?.selectable) {
-              cursorHint = `${flag ? `${flag} ` : ''}${country.name}`;
+            if (dwellCountryId && countryDwellStartAt && !country?.selectable) {
+              if (!countryDwellGraceAt) countryDwellGraceAt = now;
+              if (now - countryDwellGraceAt < DWELL_GRACE_MS) {
+                setDwellRing(clamp((countryDwellGraceAt - countryDwellStartAt) / dwellMs, 0, 1));
+                cursorHint = 'Hold steady';
+              } else {
+                dwellCountryId = null;
+                countryDwellStartAt = 0;
+                countryDwellGraceAt = 0;
+                setDwellRing(0);
+              }
+            } else {
+              dwellCountryId = null;
+              countryDwellStartAt = 0;
+              countryDwellGraceAt = 0;
+              setDwellRing(0);
+              if (country?.selectable) {
+                cursorHint = `${flag ? `${flag} ` : ''}${country.name}`;
+              }
             }
           }
         } else {
@@ -1120,9 +1337,18 @@ function cameraLoop(now) {
       }
     }
 
-    // 60fps smooth interpolation toward camTarget (zero step-chop between webcam frames!).
+    if (!cameraActive) return;
+
+    // Tablet turns are rates applied per display frame. Releasing the pinch stops immediately.
     let isMoving = false;
     if (!calibrating) {
+      if (tabletTurn && (tabletTurn.yaw || tabletTurn.pitch)) {
+        camTarget.yaw = exploreState.yaw = wrapYaw(exploreState.yaw + tabletTurn.yaw * frameStep);
+        const pitch = clamp(exploreState.pitch + tabletTurn.pitch * frameStep, MIN_PITCH, MAX_PITCH);
+        isMoving = tabletTurn.yaw !== 0 || pitch !== exploreState.pitch;
+        camTarget.pitch = exploreState.pitch = pitch;
+        needsDraw ||= isMoving;
+      }
       const yawDiff = shortestYawDelta(exploreState.yaw, camTarget.yaw);
       const pitchDiff = camTarget.pitch - exploreState.pitch;
       const diamDiff = camTarget.diameter - exploreState.diameter;
@@ -1143,7 +1369,7 @@ function cameraLoop(now) {
     if (wasCamMoving && !isMoving) needsDraw = true;
     wasCamMoving = isMoving;
 
-    if (needsDraw) draw(isMoving);
+    if (needsDraw) draw(isMoving || (tablet && pointerDown));
     loopRaf = requestAnimationFrame(cameraLoop);
   } catch (error) {
     stopCamera();
@@ -1193,6 +1419,13 @@ async function startCamera() {
 }
 
 function switchMode(next) {
+  if (isTabletCamera() || (next === 'camera' && tabletCameraSelected)) {
+    resetTabletPointer();
+    pointerDown = false;
+    pointerId = null;
+    tabletTouchUntil = 0;
+    canvas.classList.remove('dragging');
+  }
   if (next === 'explore') {
     stopCamera();
     closeCalibration();
@@ -1221,6 +1454,24 @@ function switchMode(next) {
 // Event wiring
 modeExploreBtn.addEventListener('click', () => switchMode('explore'));
 modeCameraBtn.addEventListener('click', () => switchMode('camera'));
+tabletCameraBtn.addEventListener('click', () => {
+  tabletCameraSelected = !tabletCameraSelected;
+  resetTabletPointer();
+  airController.reset();
+  syncCamTargets();
+  updateModeButtons();
+  draw();
+});
+for (const button of tabletZoomButtons) {
+  button.addEventListener('click', () => {
+    const factor = button.dataset.zoom === 'in' ? 1.25 : 0.8;
+    camTarget.diameter = clamp(camTarget.diameter * factor, 0.26, 2.80);
+    if (!cameraActive) {
+      exploreState.diameter = camTarget.diameter;
+      draw();
+    }
+  });
+}
 surpriseBtn.addEventListener('click', pickRandomCountry);
 
 soundToggleBtn.addEventListener('click', () => {
@@ -1258,6 +1509,7 @@ cameraBtn.addEventListener('click', () => {
 recenterBtn.addEventListener('click', () => {
   closePanel();
   airController.reset();
+  if (isTabletCamera()) resetTabletPointer();
   if (activeMode === 'camera') {
     const home = orientationForLatLon(-24, 145);
     camTarget.yaw = home.yaw;
@@ -1299,14 +1551,14 @@ btnPresetDefault.addEventListener('click', () => {
 calSkipBtn.addEventListener('click', closeCalibration);
 calRestartBtn.addEventListener('click', openCalibration);
 panelClose.addEventListener('click', closePanel);
-panelScrollUp.addEventListener('click', () => {
-  const step = Math.max(140, Math.round(panelScroll.clientHeight * 0.65));
-  panelScroll.scrollBy({ top: -step, behavior: 'smooth' });
-});
-panelScrollDown.addEventListener('click', () => {
-  const step = Math.max(140, Math.round(panelScroll.clientHeight * 0.65));
-  panelScroll.scrollBy({ top: step, behavior: 'smooth' });
-});
+function scrollCountryDetails(direction) {
+  const height = panelScroll.clientHeight;
+  const tablet = isTabletCamera();
+  const step = tablet ? height - Math.min(32, height * 0.25) : Math.max(140, Math.round(height * 0.65));
+  panelScroll.scrollBy({ top: direction * step, behavior: tablet ? 'auto' : 'smooth' });
+}
+panelScrollUp.addEventListener('click', () => scrollCountryDetails(-1));
+panelScrollDown.addEventListener('click', () => scrollCountryDetails(1));
 panelScroll.addEventListener('scroll', updatePanelScrollControls, { passive: true });
 
 for (const btn of regionButtons) {
@@ -1328,9 +1580,16 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowDown') { stopInertia(); exploreState.pitch = clamp(exploreState.pitch - 0.10, MIN_PITCH, MAX_PITCH); draw(); }
 });
 
-// Unified pointer events for Explore mode (mouse, trackpad, touch + smooth inertia)
+// Tablet Camera accepts direct touch while the air pointer is suspended.
 canvas.addEventListener('pointerdown', (e) => {
-  if (activeMode !== 'explore' || !countriesGeoJson) return;
+  if (!countriesGeoJson) return;
+  if (activeMode !== 'explore') {
+    if (!isTabletCamera() || e.pointerType !== 'touch' || pointerDown || calibrating) return;
+    const clearHighlight = hoveredCountryId !== null;
+    resetTabletPointer();
+    syncCamTargets();
+    if (clearHighlight) draw();
+  }
   animatingView = null;
   stopInertia();
   pointerDown = true;
@@ -1345,7 +1604,8 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (activeMode !== 'explore' || !countriesGeoJson) return;
+  const tablet = isTabletCamera();
+  if (!countriesGeoJson || (activeMode !== 'explore' && !(tablet && e.pointerId === pointerId))) return;
   if (pointerDown && e.pointerId === pointerId) {
     const now = performance.now();
     const totalMove = Math.hypot(e.clientX - pointerStart.x, e.clientY - pointerStart.y);
@@ -1363,6 +1623,7 @@ canvas.addEventListener('pointermove', (e) => {
       const dpitch = dy / scale;
       exploreState.yaw = wrapYaw(exploreState.yaw + dyaw);
       exploreState.pitch = clamp(exploreState.pitch + dpitch, MIN_PITCH, MAX_PITCH);
+      if (tablet) syncCamTargets();
       dragVelYaw = dragVelYaw * 0.55 + (dyaw / dt) * 0.45;
       dragVelPitch = dragVelPitch * 0.55 + (dpitch / dt) * 0.45;
       draw(true);
@@ -1388,25 +1649,34 @@ canvas.addEventListener('pointerup', (e) => {
   pointerDown = false;
   pointerId = null;
   canvas.classList.remove('dragging');
+  const tablet = isTabletCamera();
+  if (tablet) tabletTouchUntil = performance.now() + 450;
   if (wasDrag && activeMode === 'explore') {
     inertia.vyaw = clamp(dragVelYaw, -4.5, 4.5);
     inertia.vpitch = clamp(dragVelPitch, -2.5, 2.5);
     inertia.lastAt = performance.now();
     ensureExploreRaf();
-  } else if (!wasDrag && activeMode === 'explore' && countriesGeoJson) {
+  } else if (!wasDrag && (activeMode === 'explore' || tablet) && countriesGeoJson) {
     const hit = canvasPointToLatLon(e.clientX, e.clientY);
     const country = hit ? findCountrySmart(hit.lat, hit.lon, 0.95) : null;
     if (country?.selectable) {
       sound.playOpenRegion();
       openCountryPanel(country, false);
     }
+  } else if (tablet) {
+    draw();
   }
 });
 
-canvas.addEventListener('pointercancel', () => {
+canvas.addEventListener('pointercancel', (e) => {
+  if (isTabletCamera() && e.pointerId !== pointerId) return;
   pointerDown = false;
   pointerId = null;
   canvas.classList.remove('dragging');
+  if (isTabletCamera()) {
+    tabletTouchUntil = performance.now() + 450;
+    draw();
+  }
 });
 
 canvas.addEventListener('dblclick', (e) => {
@@ -1445,6 +1715,13 @@ new ResizeObserver(() => {
   updatePanelScrollControls();
 }).observe(stage);
 new ResizeObserver(updatePanelScrollControls).observe(panel);
+const tabletLayoutObserver = new ResizeObserver(() => {
+  if (!isTabletCamera()) return;
+  updateTabletLayout();
+  updatePanelScrollControls();
+});
+tabletLayoutObserver.observe(hud);
+tabletLayoutObserver.observe(bottomControls);
 window.addEventListener('pagehide', stopCamera);
 
 async function loadBestTexture() {
