@@ -49,6 +49,32 @@ export function getRegionById(geojson, id) {
 }
 
 /**
+ * Magnetic fallback for tiny islands & narrow countries (e.g. Fiji, Iceland, Sri Lanka).
+ * Only called when direct point-in-polygon returns null (ocean).
+ */
+export function findNearestCountryAt(geojson, latDeg, lonDeg, maxDeg = 4.5) {
+  if (!geojson?.features || maxDeg <= 0) return null;
+  const lon = wrapLonDeg(lonDeg);
+  let best = null;
+  let bestDist = maxDeg;
+  for (const feature of geojson.features) {
+    const p = feature.properties;
+    if (!p?.selectable || !p?.center) continue;
+    const [cLon, cLat] = p.center;
+    let dLon = Math.abs(wrapLonDeg(lon - cLon));
+    if (dLon > 180) dLon = 360 - dLon;
+    const dLat = latDeg - cLat;
+    // Scale longitude degrees by cos(lat) so distance is visually circular on the globe.
+    const dist = Math.hypot(dLon * Math.cos((latDeg * Math.PI) / 180), dLat);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = p;
+    }
+  }
+  return best;
+}
+
+/**
  * Bakes GeoJSON regions into a compact equirectangular ID mask (Uint8Array)
  * so the renderer can highlight hovered/selected regions in O(1) per pixel.
  */

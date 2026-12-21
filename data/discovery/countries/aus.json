@@ -1,0 +1,67 @@
+{
+  "iso": "AUS",
+  "name": "Australia",
+  "regionId": "oceania",
+  "title": "Reefs, Outback & sleepy koalas",
+  "heroBadge": "Island continent of unique wildlife",
+  "climate": {
+    "tempRange": [14, 36],
+    "sunPct": 88,
+    "rainPct": 34,
+    "seasonLabel": "Wet & dry north, mild sunny south"
+  },
+  "facts": [
+    {
+      "id": "aus-language",
+      "topic": "Language",
+      "placeName": "Canberra, Australia",
+      "coordinates": [149.13, -35.28],
+      "text": "Aboriginal and Torres Strait Islander peoples have spoken over 250 languages for tens of thousands of years, alongside cheerful Aussie slang like G'day!",
+      "sourceLabel": "AIATSIS — Languages",
+      "sourceUrl": "https://aiatsis.gov.au/explore/living-languages",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "aus-culture",
+      "topic": "Culture",
+      "placeName": "Uluru, Australia",
+      "coordinates": [131.04, -25.34],
+      "text": "Aboriginal art and storytelling share deep knowledge of the land, stars and waterholes across Australia's red desert heart.",
+      "image": "assets/discovery/countries/aus/culture.jpg",
+      "sourceLabel": "Parks Australia — Uluru",
+      "sourceUrl": "https://parksaustralia.gov.au/uluru/",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "aus-food",
+      "topic": "Food",
+      "placeName": "Melbourne, Australia",
+      "coordinates": [144.96, -37.81],
+      "text": "Families love crunchy lamingtons — fluffy sponge cake dipped in chocolate and rolled in coconut — and warm meat pies at sports matches!",
+      "sourceLabel": "Britannica — Australia",
+      "sourceUrl": "https://www.britannica.com/place/Australia/Daily-life-and-social-customs",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "aus-wildlife",
+      "topic": "Wildlife",
+      "placeName": "Great Barrier Reef, Australia",
+      "coordinates": [146.50, -18.20],
+      "text": "Australia is famous for marsupials like sleepy koalas perched in eucalyptus trees and bouncing kangaroos — plus green sea turtles on the reef!",
+      "image": "assets/discovery/countries/aus/wildlife.jpg",
+      "sourceLabel": "Smithsonian Ocean",
+      "sourceUrl": "https://ocean.si.edu/ocean-life/invertebrates/great-barrier-reef-australia",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "aus-climate",
+      "topic": "Climate",
+      "placeName": "Darwin, Australia",
+      "coordinates": [130.84, -12.46],
+      "text": "Because Australia is in the Southern Hemisphere, Christmas falls in warm summer sunshine — and northern Darwin has a wet and dry season.",
+      "sourceLabel": "Bureau of Meteorology",
+      "sourceUrl": "https://www.bom.gov.au/resources/learn-and-explore/climate-knowledge-centre/australian-climate-zones",
+      "reviewedOn": "2026-12-21"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ import {
   screenToLatLon,
   wrapLonDeg,
 } from '../src/projection.mjs';
-import { findRegionAt } from '../src/regions.mjs';
+import { findNearestCountryAt, findRegionAt } from '../src/regions.mjs';
 import { sampleHand } from '../src/replay.mjs';
 
 const geojson = JSON.parse(
@@ -25,6 +25,12 @@ const oceania = JSON.parse(
 const countries = JSON.parse(
   fs.readFileSync(new URL('../data/geography/countries.geojson', import.meta.url), 'utf8'),
 );
+const countryExtras = JSON.parse(
+  fs.readFileSync(new URL('../data/geography/country-extras.json', import.meta.url), 'utf8'),
+);
+const allRegionIds = ['africa', 'asia', 'europe', 'north-america', 'south-america', 'oceania'];
+const regionRecords = allRegionIds.map((id) =>
+  JSON.parse(fs.readFileSync(new URL(`../data/discovery/regions/${id}.json`, import.meta.url), 'utf8')));
 
 test('projection round-trips lat/lon across hemispheres and the antimeridian', () => {
   const cases = [
@@ -130,39 +136,62 @@ test('HandCalibrator adapts thresholds for a smaller child hand', () => {
 
 test('AirExploreController separates still-pinch select from drag rotate and hand loss', () => {
   const c = new AirExploreController();
-  const frame = (hands) => c.step({ width: 1280, height: 720, hands });
+  let t = 0;
+  const frame = (hands, stepMs = 100) => {
+    t += stepMs;
+    return c.step({ width: 1280, height: 720, hands, timestampMs: t });
+  };
+  const confirmPinch = (hands) => {
+    frame(hands, 50);
+    return frame(hands, 100);
+  };
 
-  // Point -> pinch -> release without dragging = select
+  // Point -> confirmed pinch -> release without dragging = select
   assert.equal(frame([sampleHand('right', 0.5, 0.5, 'open')]).mode, 'pointing');
-  assert.equal(frame([sampleHand('right', 0.5, 0.5, 'pinch')]).mode, 'grabbing');
-  const sel = frame([sampleHand('right', 0.5, 0.5, 'open')]);
+  assert.equal(confirmPinch([sampleHand('right', 0.5, 0.5, 'pinch')]).mode, 'grabbing');
+  const sel = frame([sampleHand('right', 0.5, 0.5, 'open')], 120);
   assert.ok(sel.select);
 
+  // Phantom 1-frame pinch must NOT trigger grab/select
+  c.reset();
+  assert.equal(frame([sampleHand('right', 0.5, 0.5, 'pinch')], 40).mode, 'pointing');
+  assert.equal(frame([sampleHand('right', 0.5, 0.5, 'open')], 40).select, null);
+
   // Pinch -> drag -> release = rotate smoothly with zero initial jump, NO select
-  frame([sampleHand('right', 0.4, 0.5, 'pinch')]);
-  const dragStart = frame([sampleHand('right', 0.55, 0.5, 'pinch')]);
+  confirmPinch([sampleHand('right', 0.4, 0.5, 'pinch')]);
+  let dragStart;
+  for (let i = 0; i < 6; i += 1) {
+    dragStart = frame([sampleHand('right', 0.65, 0.5, 'pinch')], 40);
+    if (dragStart.mode === 'rotating') break;
+  }
   assert.equal(dragStart.mode, 'rotating');
   assert.equal(dragStart.rotate.dx, 0); // zero snap on engage
-  const drag = frame([sampleHand('right', 0.65, 0.5, 'pinch')]);
+  const drag = frame([sampleHand('right', 0.78, 0.5, 'pinch')], 40);
   assert.equal(drag.mode, 'rotating');
   assert.ok(drag.rotate && drag.rotate.dx > 0);
-  assert.equal(frame([sampleHand('right', 0.65, 0.5, 'open')]).select, null);
+  assert.equal(frame([sampleHand('right', 0.78, 0.5, 'open')], 40).select, null);
 
   // Pinch -> lose hand = cancel, NO select
-  frame([sampleHand('right', 0.5, 0.5, 'pinch')]);
-  const lost = frame([]);
+  confirmPinch([sampleHand('right', 0.5, 0.5, 'pinch')]);
+  const lost = frame([], 40);
   assert.equal(lost.mode, 'idle');
   assert.equal(lost.select, null);
 
-  // Two-hand pinch -> reports BOTH pinch rings, zooms smoothly, and never accidentally selects
-  const z1 = frame([sampleHand('left', 0.35, 0.5, 'pinch'), sampleHand('right', 0.65, 0.5, 'pinch')]);
+  // Two-hand pinch inside frame -> reports BOTH pinch rings, zooms smoothly, never selects
+  confirmPinch([sampleHand('left', 0.35, 0.5, 'pinch'), sampleHand('right', 0.65, 0.5, 'pinch')]);
+  const z1 = frame([sampleHand('left', 0.35, 0.5, 'pinch'), sampleHand('right', 0.65, 0.5, 'pinch')], 40);
   assert.equal(z1.mode, 'zooming');
   assert.equal(z1.pinches.length, 2);
-  const z2 = frame([sampleHand('left', 0.25, 0.5, 'pinch'), sampleHand('right', 0.75, 0.5, 'pinch')]);
+  const z2 = frame([sampleHand('left', 0.25, 0.5, 'pinch'), sampleHand('right', 0.75, 0.5, 'pinch')], 40);
   assert.equal(z2.mode, 'zooming');
   assert.ok(z2.zoomDelta > 0);
-  const afterZoom = frame([sampleHand('right', 0.75, 0.5, 'open')]);
+  const afterZoom = frame([sampleHand('right', 0.75, 0.5, 'open')], 40);
   assert.equal(afterZoom.select, null);
+
+  // Edge hand (x < 0.05) must NOT hijack into 2-hand zoom
+  c.reset();
+  const edgeRes = confirmPinch([sampleHand('left', 0.02, 0.5, 'pinch'), sampleHand('right', 0.65, 0.5, 'pinch')]);
+  assert.notEqual(edgeRes.mode, 'zooming');
 });
 
 test('GlobeController.showGlobe displays Earth immediately without requiring summon', () => {
@@ -194,5 +223,240 @@ test('Natural Earth countries lookup resolves individual countries with metadata
   assert.equal(ant?.regionId, 'antarctica');
   assert.equal(ant?.selectable, false);
 
+  const fra = countries.features.find((f) => f.properties.iso === 'FRA').properties;
+  assert.ok(fra.center[0] > -5 && fra.center[0] < 10 && fra.center[1] > 42 && fra.center[1] < 52, `France label misplaced: ${fra.center}`);
+  const usa = countries.features.find((f) => f.properties.iso === 'USA').properties;
+  assert.ok(usa.center[0] > -115 && usa.center[0] < -75 && usa.center[1] > 30 && usa.center[1] < 45, `USA label misplaced: ${usa.center}`);
+
   assert.equal(findRegionAt(countries, 0, -140), null);
+});
+
+test('findNearestCountryAt snaps gently to small islands like Fiji without grabbing mid-ocean', () => {
+  const fijiNearOcean = findNearestCountryAt(countries, -19.2, 179.0, 4.5);
+  assert.equal(fijiNearOcean?.name, 'Fiji');
+  assert.equal(findNearestCountryAt(countries, 0, -140, 4.5), null);
+});
+
+test('all 6 regional discovery JSONs satisfy schema with 30 sourced facts', () => {
+  const requiredTopics = new Set(['Language', 'Culture', 'Food', 'Wildlife', 'Climate']);
+  const geoRegionIds = new Set(geojson.features.map((f) => f.properties.id));
+  const seenFactIds = new Set();
+
+  assert.equal(regionRecords.length, 6);
+  for (const record of regionRecords) {
+    assert.ok(geoRegionIds.has(record.id), `Missing region in regions.geojson: ${record.id}`);
+    assert.equal(record.status, 'ready');
+    assert.ok(record.title && record.hook && record.viewpoint);
+    assert.equal(record.facts.length, 5, `${record.id} should have 5 facts`);
+
+    const topics = new Set(record.facts.map((f) => f.topic));
+    assert.deepEqual(topics, requiredTopics, `${record.id} topics mismatch`);
+
+    const factIds = new Set();
+    for (const fact of record.facts) {
+      assert.ok(!seenFactIds.has(fact.id), `Duplicate fact ID: ${fact.id}`);
+      seenFactIds.add(fact.id);
+      factIds.add(fact.id);
+      assert.ok(fact.placeName && fact.text && fact.sourceLabel);
+      assert.match(fact.sourceUrl, /^https:\/\//);
+      assert.match(fact.reviewedOn, /^\d{4}-\d{2}-\d{2}$/);
+      const [lon, lat] = fact.coordinates;
+      assert.ok(lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90);
+    }
+
+    assert.ok(record.reveal?.prompt && record.reveal.targets.length >= 2);
+    for (const target of record.reveal.targets) {
+      assert.ok(factIds.has(target.factId), `Broken reveal target ${target.factId} in ${record.id}`);
+    }
+  }
+  assert.equal(seenFactIds.size, 30);
+});
+
+test('country-extras.json and countries.geojson integrity checks', () => {
+  const ids = new Set();
+  const validRegions = new Set([...allRegionIds, 'antarctica', 'other']);
+  for (const feat of countries.features) {
+    const p = feat.properties;
+    assert.ok(p.id && !ids.has(p.id), `Duplicate or missing country id: ${p.id}`);
+    ids.add(p.id);
+    assert.ok(p.name && p.iso);
+    assert.ok(validRegions.has(p.regionId), `Invalid regionId ${p.regionId} on ${p.name}`);
+    assert.ok(Array.isArray(p.center) && p.center.length === 2);
+  }
+  assert.ok(Object.keys(countryExtras).length >= 170);
+  for (const code of ['IND', 'AUS', 'NZL', 'JPN', 'GBR', 'FRA', 'BRA', 'KEN', 'USA', 'CAN', 'MEX', 'PER']) {
+    assert.ok(countryExtras[code]?.flag, `Missing flag for ${code}`);
+    assert.ok(countryExtras[code]?.capital, `Missing capital for ${code}`);
+    assert.ok(countryExtras[code]?.greeting, `Missing greeting for ${code}`);
+    assert.ok(countryExtras[code]?.tz, `Missing timezone for ${code}`);
+    assert.ok(Array.isArray(countryExtras[code]?.phrases) && countryExtras[code].phrases.length >= 3);
+  }
+});
+
+test('AirExploreController supports lockGlobe, grabStart anchoring, deadzone, and double-pinch', () => {
+  const c = new AirExploreController();
+  const step = (hands, timestampMs, opts) => c.step({ width: 1280, height: 720, hands, timestampMs }, opts);
+
+  // Deadzone ignores tiny sensor tremor (< 0.0045)
+  const p0 = step([sampleHand('right', 0.5, 0.5, 'open')], 0).cursor;
+  const p1 = step([sampleHand('right', 0.501, 0.501, 'open')], 33).cursor;
+  assert.equal(p1.x, p0.x);
+  assert.equal(p1.y, p0.y);
+
+  // lockGlobe freezes rotation AND 2-hand zoom while inside the panel
+  step([sampleHand('right', 0.8, 0.5, 'pinch')], 100, { lockGlobe: true });
+  const lockedDrag = step([sampleHand('right', 0.95, 0.5, 'pinch')], 200, { lockGlobe: true });
+  assert.equal(lockedDrag.rotate, null);
+  const lockedZoom = step([sampleHand('left', 0.7, 0.5, 'pinch'), sampleHand('right', 0.9, 0.5, 'pinch')], 250, { lockGlobe: true });
+  assert.equal(lockedZoom.zoomDelta, 0);
+
+  // grabStart anchoring & double-pinch detection within 700ms (with confirmFrames=2 debounce)
+  c.reset();
+  step([sampleHand('right', 0.5, 0.5, 'pinch')], 1000);
+  const g1 = step([sampleHand('right', 0.5, 0.5, 'pinch')], 1050).cursor;
+  // Tiny wobble while releasing should still select at grabStart and NOT trigger drag
+  const s1 = step([sampleHand('right', 0.515, 0.505, 'open')], 1180);
+  assert.ok(s1.select);
+  assert.equal(s1.select.x, g1.x);
+  assert.equal(s1.select.y, g1.y);
+  assert.equal(s1.doubleSelect, false);
+
+  step([sampleHand('right', 0.5, 0.5, 'pinch')], 1350);
+  step([sampleHand('right', 0.5, 0.5, 'pinch')], 1400);
+  const s2 = step([sampleHand('right', 0.5, 0.5, 'open')], 1500);
+  assert.ok(s2.select);
+  assert.equal(s2.doubleSelect, true);
+
+  // Fast brisk 2-frame thumb-index tap (~66ms) MUST trigger select reliably!
+  c.reset();
+  step([sampleHand('right', 0.5, 0.5, 'pinch')], 2000);
+  step([sampleHand('right', 0.5, 0.5, 'pinch')], 2033);
+  const briskTap = step([sampleHand('right', 0.5, 0.5, 'open')], 2066);
+  assert.ok(briskTap.select, 'Brisk 2-frame thumb-index tap should open the country/button');
+
+  // Verify native-script + BCP-47 language tags on key countries
+  for (const code of ['JPN', 'CHN', 'IND', 'TUR', 'FRA', 'BRA']) {
+    const first = countryExtras[code].phrases[0];
+    assert.equal(first.length, 4, `Expected [romanized, english, native, bcp47] for ${code}`);
+    assert.match(first[3], /^[a-z]{2,3}-[A-Z]{2}$/);
+  }
+});
+
+test('centralized infographic artwork, topic SVGs, and metadata resolve on disk', () => {
+  const info = JSON.parse(
+    fs.readFileSync(new URL('../data/discovery/infographics.json', import.meta.url), 'utf8'),
+  );
+  for (const topic of ['Language', 'Culture', 'Food', 'Wildlife', 'Climate']) {
+    const meta = info.topics[topic];
+    assert.ok(meta?.icon && meta?.color, `Missing topic meta for ${topic}`);
+    assert.ok(fs.existsSync(new URL(`../${meta.icon}`, import.meta.url)), `Missing SVG: ${meta.icon}`);
+  }
+  for (const regionId of allRegionIds) {
+    const meta = info.regions[regionId];
+    assert.ok(meta?.image && meta?.accent, `Missing region infographic meta for ${regionId}`);
+    assert.ok(fs.existsSync(new URL(`../${meta.image}`, import.meta.url)), `Missing artwork: ${meta.image}`);
+    assert.ok(Array.isArray(meta.tempRange) && meta.tempRange.length === 2);
+    assert.ok(Array.isArray(meta.phrases) && meta.phrases.length >= 3);
+  }
+});
+
+test('country-specific discovery packs and Pixar-style artwork resolve on disk', () => {
+  const index = JSON.parse(
+    fs.readFileSync(new URL('../data/discovery/countries/index.json', import.meta.url), 'utf8'),
+  );
+  const requiredTopics = new Set(['Language', 'Culture', 'Food', 'Wildlife', 'Climate']);
+  assert.ok(index.countries.length >= 6);
+  for (const iso of index.countries) {
+    const pack = JSON.parse(
+      fs.readFileSync(new URL(`../data/discovery/countries/${iso.toLowerCase()}.json`, import.meta.url), 'utf8'),
+    );
+    assert.equal(pack.iso, iso);
+    assert.ok(pack.name && pack.regionId && pack.climate?.tempRange?.length === 2);
+    assert.equal(pack.facts.length, 5);
+    assert.deepEqual(new Set(pack.facts.map((f) => f.topic)), requiredTopics);
+    for (const fact of pack.facts) {
+      assert.match(fact.sourceUrl, /^https:\/\//);
+      if (fact.image) {
+        assert.ok(fs.existsSync(new URL(`../${fact.image}`, import.meta.url)), `Missing country image: ${fact.image}`);
+      }
+    }
+  }
+});
+
+test('QE audit: all 177 countries have country-specific content across all 5 tabs (885 records)', () => {
+  const index = JSON.parse(
+    fs.readFileSync(new URL('../data/discovery/countries/index.json', import.meta.url), 'utf8'),
+  );
+  const allCountries = JSON.parse(
+    fs.readFileSync(new URL('../data/discovery/all-countries.json', import.meta.url), 'utf8'),
+  );
+  const combined = new Map(Object.entries(allCountries));
+  for (const iso of index.countries) {
+    combined.set(iso, JSON.parse(
+      fs.readFileSync(new URL(`../data/discovery/countries/${iso.toLowerCase()}.json`, import.meta.url), 'utf8'),
+    ));
+  }
+
+  const requiredTopics = new Set(['Language', 'Culture', 'Food', 'Wildlife', 'Climate']);
+  let totalTabs = 0;
+  for (const feat of countries.features) {
+    const { iso, name } = feat.properties;
+    const pack = combined.get(iso);
+    assert.ok(pack, `Missing country pack for ${name} (${iso})`);
+    assert.equal(pack.facts.length, 5, `${name} (${iso}) should have exactly 5 facts`);
+    assert.deepEqual(new Set(pack.facts.map((f) => f.topic)), requiredTopics, `${name} topics mismatch`);
+    assert.ok(pack.climate?.tempRange?.length === 2, `${name} missing climate range`);
+    for (const fact of pack.facts) {
+      assert.ok(fact.text && fact.text.length >= 25, `Short/empty text in ${name} · ${fact.topic}`);
+      assert.match(fact.sourceUrl, /^https:\/\//, `Invalid sourceUrl in ${name} · ${fact.topic}`);
+      totalTabs += 1;
+    }
+  }
+  assert.equal(totalTabs, 177 * 5);
+
+  // Spot-check Fiji specifically (user example)
+  const fji = combined.get('FJI');
+  assert.match(fji.facts.find((f) => f.topic === 'Food').text, /Kokoda/i);
+  assert.match(fji.facts.find((f) => f.topic === 'Language').text, /Bula/i);
+  assert.match(fji.facts.find((f) => f.topic === 'Culture').text, /meke/i);
+  assert.match(fji.facts.find((f) => f.topic === 'Wildlife').text, /Fiji/i);
+});
+
+test('strict QE: zero missing capitals, zero subregion leaks, zero cross-country wrong phrases', () => {
+  const badSubregionWords = /south-eastern|southern asia|northern africa|eastern europe|western asia|middle africa/i;
+  for (const feat of countries.features) {
+    const { iso, name } = feat.properties;
+    if (iso === 'ATA') continue;
+    const extra = countryExtras[iso];
+    assert.ok(extra?.capital, `Missing real capital for ${name} (${iso})`);
+    assert.ok(!badSubregionWords.test(extra.capital), `Subregion leaked as capital on ${name}: ${extra.capital}`);
+    if (extra.phrases) {
+      assert.ok(extra.phrases.length >= 2, `Too few phrases for ${name}`);
+      for (const p of extra.phrases) {
+        assert.equal(p.length, 4, `Expected 4-tuple phrase on ${name}`);
+        assert.ok(p[0] && p[1] && p[2] && /^[a-z]{2,3}-[A-Z0-9]{2,3}$/.test(p[3]),
+          `Malformed phrase on ${name}: ${JSON.stringify(p)}`);
+      }
+    }
+  }
+
+  // Countries around India MUST have their own real language phrases — never JP/CN/TH leak!
+  const forbiddenLeak = /konnichiwa|nǐ hǎo|sawatdee/i;
+  const neighbours = [
+    ['LKA', /ayubowan/i, 'Sri Jayawardenepura Kotte'],
+    ['MMR', /mingalaba/i, 'Naypyidaw'],
+    ['AFG', /salam/i, 'Kabul'],
+    ['PAK', /assalam/i, 'Islamabad'],
+    ['IRN', /salam/i, 'Tehran'],
+    ['SAU', /marhaba/i, 'Riyadh'],
+    ['BGD', /nomoshkar/i, 'Dhaka'],
+    ['NPL', /namaste/i, 'Kathmandu'],
+  ];
+  for (const [iso, expectedPhrase, expectedCap] of neighbours) {
+    const extra = countryExtras[iso];
+    assert.equal(extra.capital, expectedCap, `${iso} capital mismatch`);
+    const joined = extra.phrases.map((p) => p[0]).join(' ');
+    assert.match(joined, expectedPhrase, `${iso} missing expected greeting in: ${joined}`);
+    assert.ok(!forbiddenLeak.test(joined), `${iso} leaked wrong Asian language phrases: ${joined}`);
+  }
 });

@@ -1,0 +1,70 @@
+{
+  "id": "africa",
+  "name": "Africa",
+  "title": "Voices across borders",
+  "hook": "Why do people on either side of a border often share the same language?",
+  "status": "ready",
+  "viewpoint": {
+    "lat": 2,
+    "lon": 20
+  },
+  "reveal": {
+    "prompt": "Find East Africa to explore Kiswahili, then visit the Serengeti plains to spot great herds on the move.",
+    "targets": [
+      { "factId": "africa-language", "label": "Find East Africa (Kiswahili)" },
+      { "factId": "africa-wildlife", "label": "Find the Serengeti" }
+    ]
+  },
+  "facts": [
+    {
+      "id": "africa-language",
+      "topic": "Language",
+      "placeName": "Dar es Salaam, Tanzania",
+      "coordinates": [39.21, -6.79],
+      "text": "Kiswahili is spoken across East Africa, connecting neighbours in Tanzania, Kenya, Uganda and beyond.",
+      "sourceLabel": "UNESCO Swahili Day",
+      "sourceUrl": "https://www.unesco.org/en/days/kiswahili-language",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "africa-culture",
+      "topic": "Culture",
+      "placeName": "Great Zimbabwe",
+      "coordinates": [30.93, -20.27],
+      "text": "Builders at Great Zimbabwe crafted towering stone walls without mortar nearly a thousand years ago.",
+      "sourceLabel": "UNESCO World Heritage",
+      "sourceUrl": "https://whc.unesco.org/en/list/364/",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "africa-food",
+      "topic": "Food",
+      "placeName": "Lagos, Nigeria",
+      "coordinates": [3.38, 6.52],
+      "text": "Jollof rice is a beloved West African dish cooked with tomatoes, peppers and warm spices for celebrations.",
+      "sourceLabel": "BBC Travel",
+      "sourceUrl": "https://www.bbc.com/travel/article/20210607-the-fierce-west-african-debate-over-jollof-rice",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "africa-wildlife",
+      "topic": "Wildlife",
+      "placeName": "Serengeti, Tanzania",
+      "coordinates": [34.83, -2.33],
+      "text": "More than a million wildebeest cross the Serengeti each year following fresh rain and green grass.",
+      "sourceLabel": "UNESCO Serengeti",
+      "sourceUrl": "https://whc.unesco.org/en/list/156/",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "africa-climate",
+      "topic": "Climate",
+      "placeName": "Sahara Desert",
+      "coordinates": [9.0, 23.4],
+      "text": "The Sahara is blazing hot under the daytime sun, yet desert nights can turn surprisingly chilly.",
+      "sourceLabel": "NASA Earth Observatory",
+      "sourceUrl": "https://earthobservatory.nasa.gov/biome/biodesert.php",
+      "reviewedOn": "2026-12-20"
+    }
+  ]
+}

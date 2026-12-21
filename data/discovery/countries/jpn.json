@@ -1,0 +1,68 @@
+{
+  "iso": "JPN",
+  "name": "Japan",
+  "regionId": "asia",
+  "title": "Blossoms, ramen & snow monkeys",
+  "heroBadge": "Islands of four vivid seasons",
+  "climate": {
+    "tempRange": [2, 31],
+    "sunPct": 68,
+    "rainPct": 66,
+    "seasonLabel": "Sakura springs, rainy June & snowy winters"
+  },
+  "facts": [
+    {
+      "id": "jpn-language",
+      "topic": "Language",
+      "placeName": "Tokyo, Japan",
+      "coordinates": [139.69, 35.69],
+      "text": "Japanese uses three writing scripts together — hiragana, katakana and kanji! Try tapping Konnichiwa below to hear it spoken.",
+      "sourceLabel": "Britannica — Japanese",
+      "sourceUrl": "https://www.britannica.com/topic/Japanese-language",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "jpn-culture",
+      "topic": "Culture",
+      "placeName": "Kyoto, Japan",
+      "coordinates": [135.77, 35.01],
+      "text": "Each spring, families gather under blooming pink cherry trees (hanami) and fold paper cranes (origami) as a wish for happiness.",
+      "image": "assets/discovery/countries/jpn/culture.jpg",
+      "sourceLabel": "JNTO — Cherry Blossoms",
+      "sourceUrl": "https://www.japan.travel/en/see-and-do/cherry-blossoms/",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "jpn-food",
+      "topic": "Food",
+      "placeName": "Sapporo, Japan",
+      "coordinates": [141.35, 43.06],
+      "text": "Steaming bowls of ramen noodles in rich broth — topped with egg, corn and seaweed — are one of Japan's cosiest comfort meals.",
+      "image": "assets/discovery/countries/jpn/food.jpg",
+      "sourceLabel": "UNESCO — Washoku",
+      "sourceUrl": "https://ich.unesco.org/en/RL/washoku-traditional-dietary-cultures-of-the-japanese-notably-for-the-celebration-of-new-year-00869",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "jpn-wildlife",
+      "topic": "Wildlife",
+      "placeName": "Nagano, Japan",
+      "coordinates": [138.46, 36.73],
+      "text": "Japan's fluffy snow monkeys (Japanese macaques) soak in steaming volcanic hot springs to stay warm when snow falls around them!",
+      "image": "assets/discovery/countries/jpn/wildlife.jpg",
+      "sourceLabel": "Smithsonian Magazine",
+      "sourceUrl": "https://www.smithsonianmag.com/smart-news/why-japanese-macaques-take-baths-180968680/",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "jpn-climate",
+      "topic": "Climate",
+      "placeName": "Hokkaido, Japan",
+      "coordinates": [142.50, 43.50],
+      "text": "Northern Hokkaido gets deep powdery snow in winter, while southern Okinawa stays sunny and subtropical with coral reefs.",
+      "sourceLabel": "Japan Meteorological Agency",
+      "sourceUrl": "https://www.data.jma.go.jp/multi/index.html?lang=en",
+      "reviewedOn": "2026-12-21"
+    }
+  ]
+}

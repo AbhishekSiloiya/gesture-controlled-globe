@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Full-screen interactive 3D Globe Explorer with country-level selection and hand-gesture controls.">
+  <meta name="description" content="Full-screen interactive 3D Globe Explorer with 177 countries, regional stories, and calibrated hand-gesture controls.">
   <title>Globe Explorer</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -20,7 +20,7 @@
       <h1>Globe Explorer</h1>
       <div class="gesture-strip" id="gesture-strip" hidden aria-label="Gesture hints">
         <span>☝ Point</span>
-        <span>◎ Hold 3s</span>
+        <span id="dwell-hint-chip">◎ Hold 3s</span>
         <span>👌 Drag</span>
         <span>👐 Zoom</span>
       </div>
@@ -32,7 +32,9 @@
         <button id="mode-explore" type="button" class="hud-btn active" aria-pressed="true">Explore</button>
         <button id="mode-camera" type="button" class="hud-btn" aria-pressed="false" disabled>Camera</button>
       </div>
-      <button id="recenter" type="button" class="hud-btn" title="Reset view and close panel">Reset</button>
+      <button id="surprise" type="button" class="hud-btn" title="Fly to a random country (S)" aria-label="Surprise me with a random country">🎲 Surprise</button>
+      <button id="sound-toggle" type="button" class="hud-btn icon-only" title="Toggle gentle sounds" aria-label="Enable sound" aria-pressed="false">♪</button>
+      <button id="recenter" type="button" class="hud-btn" title="Reset view and close panel (R)">Reset</button>
       <button id="fullscreen" type="button" class="hud-btn icon-only" title="Toggle fullscreen" aria-label="Toggle fullscreen">⛶</button>
     </div>
   </header>
@@ -40,6 +42,11 @@
   <!-- Minimal camera pill bar (only shown in Camera mode) -->
   <div class="gesture-toolbar" id="gesture-toolbar" hidden>
     <span class="profile-chip" id="profile-name">Standard hand</span>
+    <div class="dwell-picker" role="group" aria-label="Hold duration to select">
+      <button type="button" class="mini-btn" data-dwell="1500" aria-pressed="false">1.5s</button>
+      <button type="button" class="mini-btn" data-dwell="2000" aria-pressed="false">2s</button>
+      <button type="button" class="mini-btn active" data-dwell="3000" aria-pressed="true">3s</button>
+    </div>
     <button id="btn-calibrate" type="button" class="chip-btn">Map hands</button>
     <button id="camera" type="button" class="chip-btn primary">Stop</button>
   </div>
@@ -78,46 +85,104 @@
     <button type="button" class="region-btn" data-region="europe">Europe</button>
     <button type="button" class="region-btn" data-region="north-america">North America</button>
     <button type="button" class="region-btn" data-region="south-america">South America</button>
-    <button type="button" class="region-btn featured" data-region="oceania">Oceania</button>
+    <button type="button" class="region-btn" data-region="oceania">Oceania</button>
   </nav>
 
-  <!-- Right-side frosted discovery panel (country details & regional facts) -->
+  <!-- Vibrant Infographic Discovery Panel -->
   <aside class="panel" id="panel" aria-label="Discovery panel" hidden>
-    <div class="panel-header">
-      <div>
-        <p class="panel-eyebrow" id="panel-region">Oceania</p>
-        <h2 id="panel-title">From stars to sea</h2>
+    <div class="hero-banner" id="hero-banner">
+      <img id="hero-image" class="hero-image" alt="" src="">
+      <div class="hero-scrim"></div>
+      <div class="hero-top-row">
+        <span class="hero-region-pill" id="panel-region">Oceania</span>
+        <button id="panel-close" type="button" class="hero-close" aria-label="Close panel">✕</button>
       </div>
-      <button id="panel-close" type="button" class="icon-btn" aria-label="Close panel">✕</button>
-    </div>
-
-    <div class="country-stats" id="country-stats" hidden>
-      <div class="stat"><span class="stat-label">Region</span><strong id="stat-subregion">—</strong></div>
-      <div class="stat"><span class="stat-label">Population</span><strong id="stat-pop">—</strong></div>
-      <div class="stat"><span class="stat-label">Code</span><strong id="stat-iso">—</strong></div>
-    </div>
-
-    <p class="panel-hook" id="panel-hook"></p>
-
-    <div id="panel-body">
-      <div class="topic-tabs" id="topic-tabs" role="tablist" aria-label="Discovery topics"></div>
-      <div class="fact-card" id="fact-card" role="tabpanel">
-        <div class="fact-meta">
-          <span class="fact-topic" id="fact-topic"></span>
-          <span class="fact-place" id="fact-place"></span>
+      <div class="hero-bottom">
+        <div class="hero-flag" id="hero-flag" aria-hidden="true"></div>
+        <div class="hero-title-wrap">
+          <h2 id="panel-title">From stars to sea</h2>
+          <p class="hero-badge" id="hero-badge"></p>
         </div>
-        <p class="fact-text" id="fact-text"></p>
-        <a class="fact-source" id="fact-source" target="_blank" rel="noopener noreferrer"></a>
       </div>
-      <div class="reveal-box" id="reveal-box">
-        <h3>Try it</h3>
-        <p id="reveal-prompt"></p>
-        <div class="reveal-actions" id="reveal-actions"></div>
+    </div>
+
+    <div class="panel-scroll">
+      <!-- Live Clock + Country Infographic Bento Row -->
+      <div class="bento-row">
+        <div class="clock-card" id="clock-card">
+          <div class="clock-pair">
+            <div class="clock-side">
+              <span class="clock-label">You</span>
+              <strong id="clock-you">—</strong>
+            </div>
+            <div class="clock-arrow" aria-hidden="true">⇄</div>
+            <div class="clock-side">
+              <span class="clock-label" id="clock-there-label">There</span>
+              <strong id="clock-there">—</strong>
+            </div>
+          </div>
+          <span class="clock-diff" id="clock-diff">Same time</span>
+        </div>
+
+        <div class="stat-grid" id="country-stats" hidden>
+          <div class="stat-tile">
+            <span class="stat-label">Capital</span>
+            <strong id="stat-capital">—</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">People</span>
+            <strong id="stat-pop">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Left Vertical Icon Tabs + Right Infographic Card -->
+      <div class="explorer-split" id="panel-body">
+        <div class="vertical-tabs" id="topic-tabs" role="tablist" aria-orientation="vertical" aria-label="Discovery topics"></div>
+
+        <div class="topic-card" id="fact-card" role="tabpanel">
+          <div class="topic-card-head">
+            <span class="topic-pill" id="fact-topic"></span>
+            <button type="button" class="place-btn" id="fact-place-btn" title="Fly to this place on the globe">
+              📍 <span id="fact-place"></span>
+            </button>
+          </div>
+          <div class="topic-art-wrap" id="topic-art-wrap" hidden>
+            <img id="topic-art" class="topic-art" alt="" src="">
+          </div>
+          <p class="fact-text" id="fact-text"></p>
+
+          <!-- Dynamic topic infographic widgets (Phrases / Climate meters) -->
+          <div class="phrases-grid" id="phrases-grid" hidden></div>
+
+          <div class="climate-widget" id="climate-widget" hidden>
+            <div class="climate-row">
+              <span>Temperature</span>
+              <strong id="climate-range">—</strong>
+            </div>
+            <div class="meter-track"><div class="meter-fill temp-fill" id="climate-temp-bar"></div></div>
+            <div class="climate-row">
+              <span>☀️ Sunshine</span>
+              <strong id="climate-sun-val">—</strong>
+            </div>
+            <div class="meter-track"><div class="meter-fill sun-fill" id="climate-sun-bar"></div></div>
+            <div class="climate-row">
+              <span>🌧️ Rainfall</span>
+              <strong id="climate-rain-val">—</strong>
+            </div>
+            <div class="meter-track"><div class="meter-fill rain-fill" id="climate-rain-bar"></div></div>
+            <p class="season-note" id="climate-season"></p>
+          </div>
+
+          <div class="topic-footer">
+            <a class="fact-source" id="fact-source" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+        </div>
       </div>
     </div>
   </aside>
 
-  <!-- Global full-screen air pointer with 3s circular dwell-to-click ring -->
+  <!-- Global full-screen air pointer with circular dwell-to-click ring -->
   <div id="air-cursor" class="air-cursor" hidden aria-hidden="true">
     <svg class="dwell-ring" viewBox="0 0 48 48">
       <circle class="dwell-track" cx="24" cy="24" r="20"></circle>

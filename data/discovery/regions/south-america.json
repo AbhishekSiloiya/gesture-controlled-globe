@@ -1,0 +1,70 @@
+{
+  "id": "south-america",
+  "name": "South America",
+  "title": "Rivers in the treetops",
+  "hook": "What gentle pink creature swims through the Amazon's flooded forests?",
+  "status": "ready",
+  "viewpoint": {
+    "lat": -16,
+    "lon": -60
+  },
+  "reveal": {
+    "prompt": "Find the Amazon River for pink dolphins, then climb high into Peru's Andes to discover Machu Picchu.",
+    "targets": [
+      { "factId": "sa-wildlife", "label": "Find the Amazon River" },
+      { "factId": "sa-culture", "label": "Find Cusco & Machu Picchu" }
+    ]
+  },
+  "facts": [
+    {
+      "id": "sa-language",
+      "topic": "Language",
+      "placeName": "Cusco, Peru",
+      "coordinates": [-71.97, -13.53],
+      "text": "Quechua, the ancient language of the Inca Empire, is still spoken by millions of people across the Andes.",
+      "sourceLabel": "UNESCO — Languages",
+      "sourceUrl": "https://www.unesco.org/en/languages",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "sa-culture",
+      "topic": "Culture",
+      "placeName": "Machu Picchu, Peru",
+      "coordinates": [-72.55, -13.16],
+      "text": "High on a misty mountain ridge, the Inca built Machu Picchu with stone terraces designed for farming in the clouds.",
+      "sourceLabel": "UNESCO — Machu Picchu",
+      "sourceUrl": "https://whc.unesco.org/en/list/274/",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "sa-food",
+      "topic": "Food",
+      "placeName": "Lima, Peru",
+      "coordinates": [-77.04, -12.05],
+      "text": "Potatoes were first farmed in the Andes thousands of years ago — Peru still grows over 3,000 varieties.",
+      "sourceLabel": "International Potato Center",
+      "sourceUrl": "https://cipotato.org/potato/",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "sa-wildlife",
+      "topic": "Wildlife",
+      "placeName": "Manaus, Amazon River",
+      "coordinates": [-60.02, -3.12],
+      "text": "Pink Amazon river dolphins use flexible necks to weave smoothly around tree roots in the flooded forest.",
+      "sourceLabel": "WWF — River Dolphin",
+      "sourceUrl": "https://www.worldwildlife.org/species/amazon-river-dolphin",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "sa-climate",
+      "topic": "Climate",
+      "placeName": "Atacama Desert, Chile",
+      "coordinates": [-69.13, -24.50],
+      "text": "South America holds both the lush, rainy Amazon and the Atacama — the driest non-polar desert on Earth.",
+      "sourceLabel": "NASA Earth Observatory",
+      "sourceUrl": "https://earthobservatory.nasa.gov/images/83457/atacama-desert",
+      "reviewedOn": "2026-12-20"
+    }
+  ]
+}
