@@ -16,7 +16,12 @@
       "topic": "Language",
       "placeName": "Paris, France",
       "coordinates": [2.35, 48.86],
-      "text": "French is spoken on five continents! Tap Bonjour or Merci below to hear its smooth, musical accent.",
+      "text": "French is a smooth, melodic language spoken on five continents by hundreds of millions of people.",
+      "highlights": [
+        { "label": "Global voice", "detail": "Official in France, Canada, Switzerland, Belgium, and dozens of nations across Africa and the Pacific." },
+        { "label": "Polite habit", "detail": "Greeting shopkeepers with a friendly Bonjour before asking a question is part of everyday kindness." },
+        { "label": "Silent endings", "detail": "Many final consonants stay quiet — so croissant, merci, and Paris sound soft and flowing." }
+      ],
       "sourceLabel": "Britannica — French",
       "sourceUrl": "https://www.britannica.com/topic/French-language",
       "reviewedOn": "2026-12-21"
@@ -26,7 +31,12 @@
       "topic": "Culture",
       "placeName": "Paris, France",
       "coordinates": [2.29, 48.86],
-      "text": "Every evening in Paris, the iron Eiffel Tower sparkles with thousands of twinkling golden lights for five whole minutes each hour!",
+      "text": "France is world-famous for painting, storytelling, historic castles, science, and lively town cafés.",
+      "highlights": [
+        { "label": "Sparkling icon", "detail": "Every evening, the iron Eiffel Tower twinkles with thousands of golden lights for five minutes each hour." },
+        { "label": "Art & museums", "detail": "Paris’s Louvre displays the Mona Lisa alongside centuries of sculpture, comics, and cinema." },
+        { "label": "Castles & cycling", "detail": "Fairytale Loire Valley châteaux and the thrilling Tour de France bicycle race draw visitors worldwide." }
+      ],
       "sourceLabel": "Tour Eiffel Official",
       "sourceUrl": "https://www.toureiffel.paris/en",
       "reviewedOn": "2026-12-21"
@@ -36,7 +46,12 @@
       "topic": "Food",
       "placeName": "Lyon, France",
       "coordinates": [4.83, 45.76],
-      "text": "Flaky golden croissants and warm sweet crêpes folded with strawberries are beloved treats from local French bakeries (boulangeries).",
+      "text": "Sharing a long, tasty meal is so treasured in France that the French meal tradition is recognised by UNESCO!",
+      "highlights": [
+        { "label": "Morning bakeries", "detail": "Flaky golden croissants, crisp baguettes, and chocolate-filled pains au chocolat baked fresh daily." },
+        { "label": "Regional dishes", "detail": "Savory vegetable ratatouille from Provence, warm crêpes in Brittany, and cheesy Alpine gratin." },
+        { "label": "Cheese & sweets", "detail": "Over 400 varieties of cheese alongside colourful almond macarons and fruit tarts." }
+      ],
       "sourceLabel": "UNESCO — French Meal",
       "sourceUrl": "https://ich.unesco.org/en/RL/gastronomic-meal-of-the-french-00437",
       "reviewedOn": "2026-12-21"
@@ -46,7 +61,12 @@
       "topic": "Wildlife",
       "coordinates": [6.87, 45.92],
       "placeName": "French Alps",
-      "text": "In France's high mountain meadows, chubby Alpine marmots whistle warnings to friends and curl up underground to nap all winter!",
+      "text": "France’s snowy peaks, salty southern lagoons, and Atlantic cliffs support wonderfully varied animals.",
+      "highlights": [
+        { "label": "Alpine climbers", "detail": "Chubby Alpine marmots whistle to warn friends, while nimble ibex goats balance on steep cliffs." },
+        { "label": "Camargue wetlands", "detail": "Wild white horses splash through marshy lagoons beside flocks of bright pink flamingos." },
+        { "label": "Forest dwellers", "detail": "Red foxes, wild boars, and soaring golden eagles patrol quiet woodlands and Pyrenees valleys." }
+      ],
       "sourceLabel": "WWF — Alps Wildlife",
       "sourceUrl": "https://www.worldwildlife.org/places/alps",
       "reviewedOn": "2026-12-21"
@@ -56,7 +76,12 @@
       "topic": "Climate",
       "placeName": "Provence, France",
       "coordinates": [5.45, 43.53],
-      "text": "Southern France glows with warm sunny summers perfect for purple lavender fields, while northern France stays cooler and breezier.",
+      "text": "Sitting between the Atlantic Ocean, the Alps, and the Mediterranean, France enjoys varied regional weather.",
+      "highlights": [
+        { "label": "Sunny south", "detail": "Provence and the Riviera glow with warm dry summers perfect for blooming purple lavender." },
+        { "label": "Snowy peaks", "detail": "The Alps and Pyrenees get deep winter snow while summer melts into wildflower meadows." },
+        { "label": "Breezy north & west", "detail": "Paris and Brittany stay milder with gentle rain showers across four crisp seasons." }
+      ],
       "sourceLabel": "Météo-France",
       "sourceUrl": "https://meteofrance.com/",
       "reviewedOn": "2026-12-21"

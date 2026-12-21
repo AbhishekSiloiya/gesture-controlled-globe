@@ -4,7 +4,7 @@ An interactive full-screen 3D Earth built for children and families to explore *
 
 - **Live app (HTTPS, works on laptops, tablets & phones):** [https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)
 - **GitHub repo:** [AbhishekSiloiya/gesture-controlled-globe](https://github.com/AbhishekSiloiya/gesture-controlled-globe)
-- **Latest release report (`v1.2.0`):** [RELEASE_v1.2.0.md](./docs/RELEASE_v1.2.0.md) (previous: [RELEASE_v1.1.1.md](./docs/RELEASE_v1.1.1.md))
+- **Latest release report (`v1.3.0`):** [RELEASE_v1.3.0.md](./docs/RELEASE_v1.3.0.md) (previous: [RELEASE_v1.2.0.md](./docs/RELEASE_v1.2.0.md))
 - **Roadmap & next phases:** [ROADMAP.md](./docs/ROADMAP.md)
 - **Key learnings & bug log:** [LEARNINGS.md](./docs/LEARNINGS.md)
 - **Product brief:** [PRODUCT_BRIEF.md](./docs/PRODUCT_BRIEF.md)
@@ -28,9 +28,11 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in Chrome or Edge. Support
    - **Two-hand pinch** zooms smoothly in and out.
 3. **Tablet / TV Camera (opt-in on phones/tablets):** Tap **`Camera → Tablet / TV`** for center-frame hand reach, one-hand pinch-to-turn, direct touch fallback, `− / +` zoom pills, and large **`Close ✕` / `Back` / `Next`** controls. Laptop browsers stay unchanged.
 
-## Discovery panel (`v1.1.0`)
+## Discovery panel (`v1.3.0`)
 
-Every single one of the **177 countries** has **country-specific content across all 5 tabs** (`Language`, `Culture`, `Food`, `Wildlife`, `Climate`) — zero continent fallbacks:
+Every single one of the **177 countries** has **country-specific, bullet-structured content across all 5 tabs** (`Language`, `Culture`, `Food`, `Wildlife`, `Climate`) — zero continent fallbacks:
+
+- **Bigger, TV-readable typography** with bold lead summary + glowing topic-colored bullet rows (`47` richly hand-crafted countries + `130` structured atlas countries + `6` regional packs)
 
 - **Left vertical SVG tab rail** (`assets/discovery/topics/`)
 - **Live `You ⇄ There` dual clock** using real IANA timezones with day/night icons
@@ -65,7 +67,7 @@ Runs **26 automated unit & strict QE tests** covering projection math, Natural E
 | `data/geography/` | `countries.geojson` (177), `regions.geojson` (7), `country-extras.json` (176 capitals, flags, TZs, 130 phrasebooks) |
 | `data/discovery/` | `all-countries.json` (177 countries), `countries/*.json` (flagship packs), `regions/*.json` (6), `infographics.json` |
 | `assets/` | `earth-4k.jpg`, `earth.jpg`, `manifest.json`, `discovery/regions/`, `discovery/topics/`, `discovery/countries/` |
-| `docs/` | `RELEASE_v1.2.0.md`, `RELEASE_v1.1.1.md`, `RELEASE_v1.1.0.md`, `ROADMAP.md`, `LEARNINGS.md`, `PRODUCT_BRIEF.md` |
+| `docs/` | `RELEASE_v1.3.0.md`, `RELEASE_v1.2.0.md`, `RELEASE_v1.1.1.md`, `RELEASE_v1.1.0.md`, `ROADMAP.md`, `LEARNINGS.md`, `PRODUCT_BRIEF.md` |
 | `tests/` | `explorer.test.mjs` and `gestures.test.mjs` |
 
 ## Credits & privacy

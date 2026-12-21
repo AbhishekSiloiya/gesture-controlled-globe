@@ -282,7 +282,7 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
   right: 16px;
   bottom: 78px;
   z-index: 25;
-  width: min(510px, calc(100vw - 32px));
+  width: min(550px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -633,9 +633,47 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
 }
 .fact-text {
   margin: 0;
-  font-size: 0.96rem;
-  line-height: 1.46;
-  color: #eef4ff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.44;
+  color: #f4f8ff;
+}
+
+/* Structured, TV-readable bullet highlights inside topic cards */
+.fact-highlights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fact-highlights li {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(164, 194, 245, 0.14);
+}
+.hl-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--topic-accent);
+  margin-top: 6px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--topic-accent) 60%, transparent);
+}
+.hl-body {
+  font-size: 0.94rem;
+  line-height: 1.42;
+  color: #dce8fc;
+}
+.hl-body strong {
+  color: #ffffff;
+  font-weight: 700;
 }
 
 /* Phrase cards (Language tab) */
@@ -669,16 +707,16 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
   gap: 4px;
 }
 .phrase-local {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 800;
   color: #ffffff;
 }
 .phrase-say {
-  font-size: 0.78rem;
-  opacity: 0.8;
+  font-size: 0.82rem;
+  opacity: 0.85;
 }
 .phrase-en {
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   color: #b7d7f7;
   font-weight: 500;
 }
@@ -915,7 +953,7 @@ body.is-mobile .calibration-card {
     top: 60px;
     bottom: 66px;
     border-radius: 18px;
-    width: min(500px, calc(100vw - 32px));
+    width: min(530px, calc(100vw - 32px));
   }
   .hero-banner { height: 112px; }
   .hero-banner.is-country-hero { height: 86px; }
@@ -936,12 +974,15 @@ body.is-mobile .calibration-card {
   .v-tab { padding: 5px 4px; gap: 2px; border-radius: 11px; font-size: 0.66rem; }
   .v-tab img { width: 23px; height: 23px; border-radius: 7px; }
   .topic-card { padding: 10px 12px; gap: 7px; border-radius: 14px; }
-  .topic-art-wrap { max-height: 175px; border-radius: 10px; }
-  .fact-text { font-size: 0.87rem; line-height: 1.38; }
+  .topic-art-wrap { max-height: 162px; border-radius: 10px; }
+  .fact-text { font-size: 0.98rem; line-height: 1.4; }
+  .fact-highlights { gap: 6px; }
+  .fact-highlights li { padding: 6px 9px; gap: 8px; }
+  .hl-body { font-size: 0.9rem; line-height: 1.38; }
   .phrases-grid { gap: 5px; }
-  .phrase-tile { padding: 6px 8px; border-radius: 10px; }
-  .phrase-local { font-size: 0.83rem; }
-  .phrase-en { font-size: 0.7rem; }
+  .phrase-tile { padding: 7px 9px; border-radius: 10px; }
+  .phrase-local { font-size: 0.89rem; }
+  .phrase-en { font-size: 0.75rem; }
   .climate-widget { gap: 4px; padding: 8px 10px; }
   .region-dock { bottom: 10px; padding: 4px; flex-wrap: nowrap; }
   .region-btn { padding: 7px 12px; font-size: 0.82rem; }

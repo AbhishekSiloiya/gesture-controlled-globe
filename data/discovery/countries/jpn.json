@@ -16,7 +16,12 @@
       "topic": "Language",
       "placeName": "Tokyo, Japan",
       "coordinates": [139.69, 35.69],
-      "text": "Japanese uses three writing scripts together — hiragana, katakana and kanji! Try tapping Konnichiwa below to hear it spoken.",
+      "text": "Japanese blends three writing systems together in the very same sentence!",
+      "highlights": [
+        { "label": "Three scripts", "detail": "Hiragana for grammar, katakana for borrowed words, and kanji characters for meaning." },
+        { "label": "Polite speech", "detail": "Adding -san or bowing slightly shows warmth and respect to elders and new friends." },
+        { "label": "Try saying", "detail": "Konnichiwa (hello), Arigatō (thank you), and Sayōnara (goodbye) below." }
+      ],
       "sourceLabel": "Britannica — Japanese",
       "sourceUrl": "https://www.britannica.com/topic/Japanese-language",
       "reviewedOn": "2026-12-21"
@@ -26,7 +31,12 @@
       "topic": "Culture",
       "placeName": "Kyoto, Japan",
       "coordinates": [135.77, 35.01],
-      "text": "Each spring, families gather under blooming pink cherry trees (hanami) and fold paper cranes (origami) as a wish for happiness.",
+      "text": "Japan weaves ancient shrines and quiet crafts together with bullet trains, robots, and glowing cities.",
+      "highlights": [
+        { "label": "Seasonal festivals", "detail": "Families picnic under pink cherry blossoms (hanami) in spring and admire red maples in autumn." },
+        { "label": "Paper & arts", "detail": "Folding origami cranes wishes for peace; tea ceremonies celebrate calm and care." },
+        { "label": "Old meets new", "detail": "Peaceful wooden temples in Kyoto sit a high-speed train ride from neon-lit Tokyo." }
+      ],
       "image": "assets/discovery/countries/jpn/culture.jpg",
       "sourceLabel": "JNTO — Cherry Blossoms",
       "sourceUrl": "https://www.japan.travel/en/see-and-do/cherry-blossoms/",
@@ -37,7 +47,12 @@
       "topic": "Food",
       "placeName": "Sapporo, Japan",
       "coordinates": [141.35, 43.06],
-      "text": "Steaming bowls of ramen noodles in rich broth — topped with egg, corn and seaweed — are one of Japan's cosiest comfort meals.",
+      "text": "Japanese food highlights fresh seasonal ingredients, careful presentation, and bold savoury flavours.",
+      "highlights": [
+        { "label": "Noodle bowls", "detail": "Steaming ramen in rich broth with egg, corn, and seaweed — plus chilled buckwheat soba in summer." },
+        { "label": "Sushi & rice", "detail": "Vinegared rice paired with fresh seafood, crisp nori seaweed, and triangle onigiri snacks." },
+        { "label": "Street treats", "detail": "Savoury okonomiyaki pancakes, crispy tempura vegetables, and sweet green-tea matcha desserts." }
+      ],
       "image": "assets/discovery/countries/jpn/food.jpg",
       "sourceLabel": "UNESCO — Washoku",
       "sourceUrl": "https://ich.unesco.org/en/RL/washoku-traditional-dietary-cultures-of-the-japanese-notably-for-the-celebration-of-new-year-00869",
@@ -48,7 +63,12 @@
       "topic": "Wildlife",
       "placeName": "Nagano, Japan",
       "coordinates": [138.46, 36.73],
-      "text": "Japan's fluffy snow monkeys (Japanese macaques) soak in steaming volcanic hot springs to stay warm when snow falls around them!",
+      "text": "Japan’s mountain forests, snowy north, and warm southern reefs shelter unique island animals.",
+      "highlights": [
+        { "label": "Snow monkeys", "detail": "Japanese macaques soak together in steaming volcanic hot springs when snow blankets Nagano." },
+        { "label": "Iconic birds & deer", "detail": "Graceful red-crowned cranes dance in Hokkaido snow while friendly sika deer roam Nara parks." },
+        { "label": "Ocean life", "detail": "Subtropical coral reefs around Okinawa buzz with clownfish, manta rays, and sea turtles." }
+      ],
       "image": "assets/discovery/countries/jpn/wildlife.jpg",
       "sourceLabel": "Smithsonian Magazine",
       "sourceUrl": "https://www.smithsonianmag.com/smart-news/why-japanese-macaques-take-baths-180968680/",
@@ -59,7 +79,12 @@
       "topic": "Climate",
       "placeName": "Hokkaido, Japan",
       "coordinates": [142.50, 43.50],
-      "text": "Northern Hokkaido gets deep powdery snow in winter, while southern Okinawa stays sunny and subtropical with coral reefs.",
+      "text": "Stretching over 3,000 km north to south, Japan experiences snowfields and coral-reef warmth at the same time.",
+      "highlights": [
+        { "label": "Snowy north", "detail": "Hokkaido receives deep powdery winter snow — famous for skiing and glowing ice festivals." },
+        { "label": "Four vivid seasons", "detail": "Mild blossom springs, a rainy June, humid sunny summers, and crisp colourful autumns." },
+        { "label": "Tropical south", "detail": "Okinawa stays warm and subtropical most of the year with turquoise coastal waters." }
+      ],
       "sourceLabel": "Japan Meteorological Agency",
       "sourceUrl": "https://www.data.jma.go.jp/multi/index.html?lang=en",
       "reviewedOn": "2026-12-21"

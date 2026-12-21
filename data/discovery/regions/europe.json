@@ -11,8 +11,14 @@
   "reveal": {
     "prompt": "Find Brussels for bilingual street signs, then jump north to Norway to see where the sky glows green.",
     "targets": [
-      { "factId": "europe-language", "label": "Find Brussels, Belgium" },
-      { "factId": "europe-climate", "label": "Find Tromsø (Northern Lights)" }
+      {
+        "factId": "europe-language",
+        "label": "Find Brussels, Belgium"
+      },
+      {
+        "factId": "europe-climate",
+        "label": "Find Tromsø (Northern Lights)"
+      }
     ]
   },
   "facts": [
@@ -20,51 +26,136 @@
       "id": "europe-language",
       "topic": "Language",
       "placeName": "Brussels, Belgium",
-      "coordinates": [4.35, 50.85],
+      "coordinates": [
+        4.35,
+        50.85
+      ],
       "text": "In Brussels, street signs appear in both French and Dutch because both are official languages of the city.",
       "sourceLabel": "Visit Brussels",
       "sourceUrl": "https://www.visit.brussels/en/visitors/plan-your-trip/practical-information",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Close cousins",
+          "detail": "Romance, Germanic, Slavic, and Celtic language families share borders across short train rides."
+        },
+        {
+          "label": "Three alphabets",
+          "detail": "Latin, Cyrillic, and ancient Greek scripts all appear on city signs and books."
+        },
+        {
+          "label": "Everyday greetings",
+          "detail": "Bonjour, Hallo, Ciao, ¡Hola!, and Yia sou welcome visitors everywhere."
+        }
+      ]
     },
     {
       "id": "europe-culture",
       "topic": "Culture",
       "placeName": "Athens, Greece",
-      "coordinates": [23.73, 37.98],
+      "coordinates": [
+        23.73,
+        37.98
+      ],
       "text": "Ancient Greece held the very first Olympic Games almost 3,000 years ago, inspiring today's worldwide games.",
       "sourceLabel": "Olympics.com",
       "sourceUrl": "https://olympics.com/ioc/ancient-olympic-games",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Castles & museums",
+          "detail": "Fairytale castles, ancient stone Colosseum ruins, and world-famous art galleries."
+        },
+        {
+          "label": "Music & science",
+          "detail": "Classical symphonies, folk dances, telescopes, and inventions that shaped the modern world."
+        },
+        {
+          "label": "Café plazas",
+          "detail": "Pedestrian squares, bike paths, and twinkling seasonal markets connect towns warmly."
+        }
+      ]
     },
     {
       "id": "europe-food",
       "topic": "Food",
       "placeName": "Naples, Italy",
-      "coordinates": [14.27, 40.85],
+      "coordinates": [
+        14.27,
+        40.85
+      ],
       "text": "Neapolitan pizza-making from southern Italy is recognised by UNESCO as a living craft passed down in families.",
       "sourceLabel": "UNESCO — Pizzaiuolo",
       "sourceUrl": "https://ich.unesco.org/en/RL/art-of-neapolitan-pizzaiuolo-00722",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Bakery traditions",
+          "detail": "Flaky French croissants, crusty German pretzels, and crisp Nordic rye breads."
+        },
+        {
+          "label": "Mediterranean sun",
+          "detail": "Italian pasta and pizza, Spanish paella, and Greek olive-oil salads."
+        },
+        {
+          "label": "Cosy comfort",
+          "detail": "Swiss cheese fondue, hearty stews, and sweet honeyed pastries."
+        }
+      ]
     },
     {
       "id": "europe-wildlife",
       "topic": "Wildlife",
       "placeName": "Westfjords, Iceland",
-      "coordinates": [-23.12, 65.60],
+      "coordinates": [
+        -23.12,
+        65.6
+      ],
       "text": "Atlantic puffins return to Iceland's grassy sea cliffs every summer to raise a single chick called a puffling.",
       "sourceLabel": "Audubon — Atlantic Puffin",
       "sourceUrl": "https://www.audubon.org/field-guide/bird/atlantic-puffin",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Alpine climbers",
+          "detail": "Whistling marmots, sure-footed ibex, and soaring golden eagles rule snowy peaks."
+        },
+        {
+          "label": "Forest friends",
+          "detail": "Red foxes, deer, white storks, and wild brown bears roam quiet woodlands."
+        },
+        {
+          "label": "Rugged coasts",
+          "detail": "Bright Atlantic puffins nest on breezy northern cliffs."
+        }
+      ]
     },
     {
       "id": "europe-climate",
       "topic": "Climate",
       "placeName": "Tromsø, Norway",
-      "coordinates": [18.96, 69.65],
+      "coordinates": [
+        18.96,
+        69.65
+      ],
       "text": "Northern Norway sits inside the Arctic Circle, bringing bright midnight sun in summer and dark aurora winters.",
       "sourceLabel": "Visit Norway",
       "sourceUrl": "https://www.visitnorway.com/things-to-do/nature-attractions/northern-lights/",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Mild four seasons",
+          "detail": "Warm ocean currents keep western Europe milder than matching latitudes elsewhere."
+        },
+        {
+          "label": "Sunny south",
+          "detail": "Mediterranean beaches glow warmly into autumn."
+        },
+        {
+          "label": "Northern lights",
+          "detail": "Far northern Scandinavia shines under summer Midnight Sun and winter auroras."
+        }
+      ]
     }
   ]
 }

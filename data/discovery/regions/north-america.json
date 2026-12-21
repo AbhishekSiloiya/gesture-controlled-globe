@@ -11,8 +11,14 @@
   "reveal": {
     "prompt": "Find central Mexico where monarchs gather for winter, then head north to Hudson Bay for polar bears.",
     "targets": [
-      { "factId": "na-wildlife", "label": "Find Michoacán (Monarchs)" },
-      { "factId": "na-climate", "label": "Find Churchill, Canada" }
+      {
+        "factId": "na-wildlife",
+        "label": "Find Michoacán (Monarchs)"
+      },
+      {
+        "factId": "na-climate",
+        "label": "Find Churchill, Canada"
+      }
     ]
   },
   "facts": [
@@ -20,51 +26,136 @@
       "id": "na-language",
       "topic": "Language",
       "placeName": "Mexico City, Mexico",
-      "coordinates": [-99.13, 19.43],
+      "coordinates": [
+        -99.13,
+        19.43
+      ],
       "text": "Many English words like chocolate, tomato and coyote originally came from Nahuatl, spoken in Mexico.",
       "sourceLabel": "Smithsonian Magazine",
       "sourceUrl": "https://www.smithsonianmag.com/smart-news/nahuatl-words-used-every-day-english-180970237/",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Three major tongues",
+          "detail": "English, Spanish, and French connect millions of families across the continent."
+        },
+        {
+          "label": "Indigenous heritage",
+          "detail": "Navajo, Inuktitut, Cherokee, and Nahuatl carry deep stories and nature wisdom."
+        },
+        {
+          "label": "Borrowed words",
+          "detail": "Chocolate, tomato, coyote, and avocado began right here!"
+        }
+      ]
     },
     {
       "id": "na-culture",
       "topic": "Culture",
       "placeName": "Oaxaca, Mexico",
-      "coordinates": [-96.73, 17.07],
+      "coordinates": [
+        -96.73,
+        17.07
+      ],
       "text": "Families celebrate Día de los Muertos each autumn with marigolds, music and stories honouring loved ones.",
       "sourceLabel": "UNESCO — Day of the Dead",
       "sourceUrl": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Music mosaic",
+          "detail": "Jazz, blues, hip-hop, reggae, mariachi, and rock all grew vibrant roots here."
+        },
+        {
+          "label": "Space & cinema",
+          "detail": "Historic moon missions, colourful animations, and beloved comic heroes."
+        },
+        {
+          "label": "Festivals",
+          "detail": "Glowing Día de los Muertos marigolds, maple-sugar festivals, and summer fireworks."
+        }
+      ]
     },
     {
       "id": "na-food",
       "topic": "Food",
       "placeName": "Québec, Canada",
-      "coordinates": [-71.21, 46.81],
+      "coordinates": [
+        -71.21,
+        46.81
+      ],
       "text": "In early spring, sugar maples are tapped to boil sweet sap into golden maple syrup — a Canadian classic.",
       "sourceLabel": "Britannica — Maple syrup",
       "sourceUrl": "https://www.britannica.com/topic/maple-syrup",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Corn & spice",
+          "detail": "Warm tortillas, guacamole, smoky barbecue, and rich cocoa mole sauces."
+        },
+        {
+          "label": "Northern comfort",
+          "detail": "Golden maple syrup, warm poutine, clam chowder, and bagels."
+        },
+        {
+          "label": "Fresh tropics",
+          "detail": "Caribbean rice and peas, mango, papaya, and tangy lime."
+        }
+      ]
     },
     {
       "id": "na-wildlife",
       "topic": "Wildlife",
       "placeName": "Michoacán, Mexico",
-      "coordinates": [-100.29, 19.60],
+      "coordinates": [
+        -100.29,
+        19.6
+      ],
       "text": "Monarch butterflies fly up to 4,000 kilometres south to spend winter clustered in Mexico's high oyamel forests.",
       "sourceLabel": "UNESCO Monarch Biosphere",
       "sourceUrl": "https://whc.unesco.org/en/list/1290/",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Big mammals",
+          "detail": "Thundering bison, grizzly bears, polar bears, moose, and howling grey wolves."
+        },
+        {
+          "label": "Flying marvels",
+          "detail": "Bald eagles soar overhead while millions of orange monarch butterflies migrate south!"
+        },
+        {
+          "label": "Desert to reef",
+          "detail": "Cactus-dwelling roadrunners meet warm coral reefs and playful grey whales."
+        }
+      ]
     },
     {
       "id": "na-climate",
       "topic": "Climate",
       "placeName": "Churchill, Canada",
-      "coordinates": [-94.17, 58.77],
+      "coordinates": [
+        -94.17,
+        58.77
+      ],
       "text": "North America spans snowy subarctic coasts around Hudson Bay all the way down to warm tropical rainforests.",
       "sourceLabel": "NOAA Climate.gov",
       "sourceUrl": "https://www.climate.gov/",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Every zone on Earth",
+          "detail": "From icy Arctic tundra to sunny tropical islands and misty Pacific rainforests."
+        },
+        {
+          "label": "Vivid autumns",
+          "detail": "Northern maple forests blaze crimson and gold every fall."
+        },
+        {
+          "label": "Dramatic weather",
+          "detail": "Wide central plains host towering summer clouds and breezy thunderstorms."
+        }
+      ]
     }
   ]
 }

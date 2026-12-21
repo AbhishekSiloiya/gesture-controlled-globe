@@ -16,7 +16,12 @@
       "topic": "Language",
       "placeName": "Ankara, Turkey",
       "coordinates": [32.86, 39.93],
-      "text": "Turkish uses clever letters like ş, ç, ğ and ı — every letter always keeps its sound, making it fun to read aloud!",
+      "text": "Turkish is known for its musical rhythm and clear, consistent spelling.",
+      "highlights": [
+        { "label": "Special letters", "detail": "Clever letters like ş (sh), ç (ch), ğ, and ı keep one steady sound — fun to read aloud!" },
+        { "label": "Vowel harmony", "detail": "Word endings change vowels smoothly so sentences flow like music." },
+        { "label": "Everyday greetings", "detail": "Say Merhaba (hello), Teşekkürler (thank you), and Güle güle (goodbye)." }
+      ],
       "sourceLabel": "Britannica — Turkish",
       "sourceUrl": "https://www.britannica.com/topic/Turkish-language",
       "reviewedOn": "2026-12-21"
@@ -26,7 +31,12 @@
       "topic": "Culture",
       "placeName": "Cappadocia, Turkey",
       "coordinates": [34.83, 38.64],
-      "text": "At sunrise in Cappadocia, dozens of colourful hot-air balloons float gently over fairy-chimney rock valleys carved by wind and rain.",
+      "text": "Bridging Europe and Asia, Turkey blends ancient wonders, lively bazaars, and warm hospitality.",
+      "highlights": [
+        { "label": "Cappadocia skies", "detail": "At sunrise, colourful hot-air balloons drift above wind-carved fairy-chimney valleys." },
+        { "label": "Grand Bazaars", "detail": "Historic markets sparkle with mosaic lanterns, woven kilim carpets, and ceramic tiles." },
+        { "label": "Music & spinning dance", "detail": "Centuries-old traditions include saz string music and whirling dervish ceremonies." }
+      ],
       "image": "assets/discovery/countries/tur/culture.jpg",
       "sourceLabel": "GoTürkiye — Cappadocia",
       "sourceUrl": "https://goturkiye.com/cappadocia",
@@ -37,7 +47,12 @@
       "topic": "Food",
       "placeName": "Istanbul, Turkey",
       "coordinates": [28.98, 41.01],
-      "text": "Crispy sesame-covered simit bread rings are a classic Turkish street snack enjoyed for breakfast alongside sweet honeyed baklava.",
+      "text": "Turkish meals are meant for sharing — from crisp bakery rings to fragrant rice and honeyed pastries.",
+      "highlights": [
+        { "label": "Bakery favourites", "detail": "Sesame-coated simit bread rings and warm pide flatbreads straight from stone ovens." },
+        { "label": "Savory plates", "detail": "Grilled kebabs, small colourful meze sharing plates, stuffed vine leaves, and creamy yoghurt dips." },
+        { "label": "Sweet treats & tea", "detail": "Flaky pistachio baklava, chewy Turkish delight (lokum), and tulip-shaped glasses of black tea." }
+      ],
       "image": "assets/discovery/countries/tur/food.jpg",
       "sourceLabel": "UNESCO — Turkish Coffee & Culture",
       "sourceUrl": "https://ich.unesco.org/en/RL/turkish-coffee-culture-and-tradition-00645",
@@ -48,7 +63,12 @@
       "topic": "Wildlife",
       "placeName": "Lake Van, Turkey",
       "coordinates": [43.38, 38.50],
-      "text": "The rare snowy-white Turkish Van cat loves swimming in Lake Van and often has one bright blue eye and one amber eye!",
+      "text": "Turkey’s high lakes, forests, and turquoise beaches shelter remarkable animals on land and sea.",
+      "highlights": [
+        { "label": "Turkish Van cats", "detail": "Rare snowy-white cats love swimming in Lake Van and often have one blue eye and one amber eye." },
+        { "label": "Sea turtles", "detail": "Warm sandy beaches along the southern coast are protected nesting spots for loggerhead turtles." },
+        { "label": "Mountain wildlife", "detail": "Wild Anatolian sheep, golden eagles, and graceful flamingos roam Turkey’s plateaus and wetlands." }
+      ],
       "image": "assets/discovery/countries/tur/wildlife.jpg",
       "sourceLabel": "Britannica — Turkish Van",
       "sourceUrl": "https://www.britannica.com/animal/Turkish-Van",
@@ -59,7 +79,12 @@
       "topic": "Climate",
       "placeName": "Antalya, Turkey",
       "coordinates": [30.71, 36.89],
-      "text": "Turkey's southern coast glows with warm sunny summers, while the central highlands enjoy crisp snowy winters.",
+      "text": "Surrounded by three seas and tall interior mountains, Turkey has distinct coastal and highland weather.",
+      "highlights": [
+        { "label": "Sunny south coast", "detail": "Mediterranean beaches like Antalya enjoy hot, bright summers and mild winters." },
+        { "label": "Snowy highlands", "detail": "Central Anatolia and eastern mountains get crisp, snowy winters." },
+        { "label": "Lush Black Sea", "detail": "The northern coast stays green and misty with gentle year-round rainfall." }
+      ],
       "sourceLabel": "Turkish State Meteorological Service",
       "sourceUrl": "https://www.mgm.gov.tr/eng/forecast-cities.aspx",
       "reviewedOn": "2026-12-21"

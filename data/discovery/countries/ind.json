@@ -3,7 +3,7 @@
   "name": "India",
   "regionId": "asia",
   "title": "Colours, spices & tigers",
-  "heroBadge": "Land of festivals & 22 official languages",
+  "heroBadge": "Land of festivals, 22 official languages & diverse regions",
   "climate": {
     "tempRange": [10, 42],
     "sunPct": 78,
@@ -16,7 +16,12 @@
       "topic": "Language",
       "placeName": "New Delhi, India",
       "coordinates": [77.21, 28.61],
-      "text": "India speaks hundreds of languages — Hindi and English are widely used, and namaste is a warm greeting with palms together.",
+      "text": "India is one of the most multilingual countries on Earth, with hundreds of spoken languages and 22 officially recognised ones.",
+      "highlights": [
+        { "label": "National bridge", "detail": "Hindi and English connect schools, road signs, science, and news across states." },
+        { "label": "Diverse scripts", "detail": "Tamil, Bengali, Telugu, Marathi, Punjabi, and Malayalam each use distinct, graceful scripts." },
+        { "label": "Everyday greetings", "detail": "Press palms together for Namaste, or say Vanakkam (Tamil) and Nomoshkar (Bengali)." }
+      ],
       "sourceLabel": "Britannica — India",
       "sourceUrl": "https://www.britannica.com/place/India/Languages",
       "reviewedOn": "2026-12-21"
@@ -26,7 +31,12 @@
       "topic": "Culture",
       "placeName": "Jaipur, India",
       "coordinates": [75.79, 26.91],
-      "text": "During Diwali, the festival of lights, families light glowing clay lamps called diyas and create colourful rangoli patterns at the doorway.",
+      "text": "Across 28 states, India celebrates art, music, dance, and centuries-old traditions that change with every region.",
+      "highlights": [
+        { "label": "Festivals", "detail": "Diwali lights up doorways with clay diyas and rangoli; Holi bursts with spring colours; Eid, Onam, and Pongal bring families together." },
+        { "label": "Music & dance", "detail": "Classical Bharatanatyam and Kathak tell stories through rhythm, while energetic Bhangra and Garba fill celebrations." },
+        { "label": "Iconic landmarks", "detail": "From Agra’s marble Taj Mahal and Jaipur’s Pink City palaces to carved southern temples." }
+      ],
       "image": "assets/discovery/countries/ind/culture.jpg",
       "sourceLabel": "National Geographic Kids",
       "sourceUrl": "https://kids.nationalgeographic.com/pages/article/diwali",
@@ -37,7 +47,13 @@
       "topic": "Food",
       "placeName": "Bengaluru, India",
       "coordinates": [77.59, 12.97],
-      "text": "A crispy golden masala dosa is a South Indian favourite — a giant rice crepe folded around spiced potatoes with coconut chutney.",
+      "text": "Because India is so vast, every region cooks its own signature dishes, breads, sweets, and spice blends.",
+      "highlights": [
+        { "label": "North India", "detail": "Creamy curries, smoky tandoori breads, warm naan, and fragrant spiced biryani." },
+        { "label": "South India", "detail": "Crispy golden masala dosa, fluffy steamed idli, tangy sambar, and fresh coconut chutney." },
+        { "label": "East & West", "detail": "Sweet Bengal rasgulla, crisp Mumbai street chaat, Gujarati dhokla, and spiced masala chai." },
+        { "label": "Spice heritage", "detail": "Cardamom, turmeric, cumin, saffron, and mustard seeds give each dish its aroma." }
+      ],
       "image": "assets/discovery/countries/ind/food.jpg",
       "sourceLabel": "Britannica — Indian cuisine",
       "sourceUrl": "https://www.britannica.com/place/India/Daily-life-and-social-customs",
@@ -48,7 +64,13 @@
       "topic": "Wildlife",
       "placeName": "Ranthambore, India",
       "coordinates": [76.50, 26.02],
-      "text": "India is home to most of the world's wild Bengal tigers — every tiger has its own unique stripe pattern, just like a fingerprint!",
+      "text": "From icy Himalayan peaks to tropical jungles and deserts, India shelters remarkable wildlife across every habitat.",
+      "highlights": [
+        { "label": "Bengal tigers", "detail": "Home to most wild Bengal tigers — every tiger has its own unique stripe pattern like a fingerprint." },
+        { "label": "Elephants & rhinos", "detail": "Asian elephants roam southern forests while rare one-horned rhinos graze in Assam’s Kaziranga." },
+        { "label": "Big cats of extreme lands", "detail": "Gir Forest protects the last wild Asiatic lions; snow leopards patrol the high Himalayas." },
+        { "label": "National bird", "detail": "Bright blue-and-green Indian peacocks fan dazzling tail feathers across forests and farms." }
+      ],
       "image": "assets/discovery/countries/ind/wildlife.jpg",
       "sourceLabel": "WWF — Bengal Tiger",
       "sourceUrl": "https://www.worldwildlife.org/species/bengal-tiger",
@@ -59,7 +81,12 @@
       "topic": "Climate",
       "placeName": "Cherrapunji, India",
       "coordinates": [91.73, 25.27],
-      "text": "Monsoon winds sweep across India each summer bringing lush rain, while the towering Himalayas stay crowned in snow all year.",
+      "text": "India spans tropical coasts, scorching deserts, lush monsoon hills, and permanently snowy northern mountains.",
+      "highlights": [
+        { "label": "Hot summers", "detail": "April–June temperatures soar past 40°C across the northern and central plains." },
+        { "label": "Monsoon rains", "detail": "June–September ocean winds drench green valleys — Cherrapunji is among Earth’s rainiest towns." },
+        { "label": "Cool winters & snow", "detail": "Pleasant 15–25°C days in much of India, with deep snow crowning the Himalayas year-round." }
+      ],
       "sourceLabel": "National Geographic — Monsoon",
       "sourceUrl": "https://education.nationalgeographic.org/resource/monsoon/",
       "reviewedOn": "2026-12-21"
