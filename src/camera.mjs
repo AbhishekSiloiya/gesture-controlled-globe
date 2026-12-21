@@ -7,6 +7,8 @@ export function isMobileDevice(env = typeof window !== 'undefined' ? window : nu
   if (/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua)) return true;
   if (env.matchMedia?.('(pointer: coarse)').matches) return true;
   const touchPoints = env.navigator?.maxTouchPoints ?? 0;
+  // iPadOS can report a desktop Mac user agent, including with a trackpad attached.
+  if (/Macintosh/i.test(ua) && touchPoints > 1) return true;
   const minSide = Math.min(env.innerWidth || 9999, env.innerHeight || 9999);
   return touchPoints > 0 && minSide <= 1024;
 }

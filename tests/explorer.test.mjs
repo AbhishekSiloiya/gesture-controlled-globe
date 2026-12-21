@@ -7,7 +7,7 @@ import {
   HandCalibrator,
 } from '../src/calibration.mjs';
 import { isMobileDevice, recommendedVideoConstraints } from '../src/camera.mjs';
-import { AirExploreController, GlobeController } from '../src/gestures.mjs';
+import { AirExploreController, GlobeController, TabletCameraController } from '../src/gestures.mjs';
 import {
   latLonToScreen,
   orientationForLatLon,
@@ -343,6 +343,62 @@ test('AirExploreController supports lockGlobe, grabStart anchoring, deadzone, an
   }
 });
 
+test('tablet air pointer reaches screen corners from inside the camera frame and responds at 20 Hz', () => {
+  const controller = new TabletCameraController();
+  const point = (x, y, timestampMs) => controller.step({
+    width: 640, height: 480, timestampMs, hands: [sampleHand('right', x - 0.008, y, 'open')],
+  }, () => false).cursor;
+
+  assert.deepEqual(point(0.18, 0.16, 0), { visible: true, x: 0, y: 0, pinching: false });
+  const next = point(0.82, 0.84, 50);
+  assert.ok(next.x > 0.65 && next.y > 0.65, 'most of the movement lands on the first update');
+  let settled = next;
+  for (let t = 100; t <= 250; t += 50) settled = point(0.82, 0.84, t);
+  assert.ok(settled.x > 0.99 && settled.x < 1 && settled.y > 0.99 && settled.y < 1);
+
+  // Micro-jitter inside the deadzone keeps the cursor locked steady while hovering
+  const steady = point(0.818, 0.838, 300);
+  assert.equal(steady.x, settled.x);
+  assert.equal(steady.y, settled.y);
+});
+
+test('tablet turning captures one pinch, continues across controls, and stops at neutral or release', () => {
+  const controller = new TabletCameraController();
+  let canGrab = true;
+  let time = 0;
+  const step = (x, pose = 'pinch', id = 'right', elapsed = 50) => controller.step({
+    width: 640, height: 480, timestampMs: time += elapsed,
+    hands: x === null ? [] : [sampleHand(id, x, 0.5, pose)],
+  }, () => canGrab);
+
+  assert.equal(step(0.5).turn, null, 'requires an open hand before grabbing');
+  assert.equal(step(0.5).turn, null);
+  step(0.5, 'open');
+  assert.equal(step(0.5).turn, null, 'ignores one-frame pinches');
+  assert.ok(step(0.5).turn, 'the second frame captures the turn');
+  assert.equal(Math.abs(step(0.51).turn.yaw), 0, 'ignores movement inside the neutral zone');
+
+  canGrab = false;
+  const slow = step(0.55).turn.yaw;
+  const fast = step(0.7).turn.yaw;
+  assert.ok(slow > 0 && fast > slow);
+  assert.equal(step(0.7).turn.yaw, fast, 'holding an offset keeps turning');
+  assert.equal(step(0.5).turn.yaw, 0);
+  assert.ok(step(0.42).turn.yaw < 0);
+  assert.equal(step(0.42, 'open').turn, null);
+  step(0.5);
+  assert.equal(step(0.5).turn, null, 'a pinch over controls cannot start a turn');
+  canGrab = true;
+  assert.equal(step(0.5).turn, null, 'that same pinch cannot turn by moving onto the globe');
+
+  step(0.5, 'open');
+  step(0.5);
+  step(0.5);
+  assert.equal(step(0.7, 'pinch', 'right', 180).turn, null, 'stale tracking cancels a grab');
+  assert.equal(step(0.7, 'pinch', 'left').turn, null, 'a different hand cannot inherit the grab');
+  assert.deepEqual(step(null), { cursor: null, turn: null });
+});
+
 test('centralized infographic artwork, topic SVGs, and metadata resolve on disk', () => {
   const info = JSON.parse(
     fs.readFileSync(new URL('../data/discovery/infographics.json', import.meta.url), 'utf8'),
@@ -472,6 +528,12 @@ test('mobile/tablet camera helpers select lightweight constraints and detect dev
     innerWidth: 1440,
     innerHeight: 900,
   }), false);
+  assert.equal(isMobileDevice({
+    navigator: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)', maxTouchPoints: 5 },
+    matchMedia: () => ({ matches: false }),
+    innerWidth: 1376,
+    innerHeight: 1032,
+  }), true);
   assert.equal(isMobileDevice({
     navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 5 },
     matchMedia: () => ({ matches: true }),

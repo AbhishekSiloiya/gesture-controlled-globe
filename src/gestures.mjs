@@ -328,3 +328,97 @@ export class AirExploreController {
     return { cursor: { ...this.cursor }, rotate, zoomDelta: 0, select, doubleSelect, pinches: confirmedPinches, mode };
   }
 }
+
+export const TABLET_TRACKING_TIMEOUT_MS = 160;
+
+// Make the viewport reachable from the middle of the camera image, where the hand stays visible.
+const tabletScreenPoint = ({ x, y }) => ({
+  x: clamp((x - 0.18) / 0.64, 0, 0.9999),
+  y: clamp((y - 0.16) / 0.68, 0, 0.9999),
+});
+
+function turnRate(offset, maxRate) {
+  const deadzone = 0.018;
+  return Math.sign(offset) * maxRate * clamp((Math.abs(offset) - deadzone) / 0.125, 0, 1);
+}
+
+export class TabletCameraController {
+  constructor(config = settings) {
+    this.setConfig(config);
+    this.reset();
+  }
+
+  setConfig(config) {
+    this.config = config;
+  }
+
+  reset() {
+    this.cursor = null;
+    this.handId = null;
+    this.lastAt = null;
+    this.pinchFrames = 0;
+    this.canStartPinch = false;
+    this.anchor = null;
+  }
+
+  step({ hands, width, height, timestampMs }, canGrab) {
+    const hand = hands.find(({ id }) => id === this.handId) ?? hands[0];
+    if (!hand) {
+      this.reset();
+      return { cursor: null, turn: null };
+    }
+    if (hand.id !== this.handId || timestampMs - this.lastAt >= TABLET_TRACKING_TIMEOUT_MS) this.reset();
+
+    const elapsed = this.lastAt === null ? 0 : Math.max(0, timestampMs - this.lastAt);
+    this.lastAt = timestampMs;
+    this.handId = hand.id;
+    const aspect = width / height;
+    const points = hand.landmarks;
+    const palmSize = Math.max(this.config.palmFloor, length(points[0], points[9], aspect));
+    const threshold = this.pinchFrames >= 2
+      ? Math.min(0.62, this.config.pinchExit + 0.06)
+      : Math.min(0.48, this.config.pinchEnter + 0.06);
+    const pinching = length(points[4], points[8], aspect) / palmSize < threshold;
+    const target = tabletScreenPoint(points[8]);
+    let cursor;
+    if (!this.cursor) {
+      cursor = { visible: true, x: target.x, y: target.y, pinching };
+    } else {
+      const dist = Math.hypot(target.x - this.cursor.x, target.y - this.cursor.y);
+      // Calm micro-jitter deadzone while hovering, snappy tracking for deliberate sweeps.
+      if (dist < 0.008) {
+        cursor = { visible: true, x: this.cursor.x, y: this.cursor.y, pinching };
+      } else {
+        const tau = dist < 0.06 ? 80 : 42;
+        const blend = 1 - Math.exp(-elapsed / tau);
+        cursor = {
+          visible: true,
+          x: this.cursor.x + blend * (target.x - this.cursor.x),
+          y: this.cursor.y + blend * (target.y - this.cursor.y),
+          pinching,
+        };
+      }
+    }
+    this.cursor = cursor;
+
+    const palm = middle(points[0], points[9]);
+    if (!pinching) {
+      this.pinchFrames = 0;
+      this.canStartPinch = true;
+      this.anchor = null;
+    } else {
+      this.pinchFrames += 1;
+      if (this.pinchFrames === 2 && this.canStartPinch) {
+        this.canStartPinch = false;
+        if (canGrab(cursor)) this.anchor = palm;
+      }
+    }
+
+    // Capture the turn until release, even if the pointing cursor moves onto an overlay.
+    const turn = this.anchor && {
+      yaw: turnRate(palm.x - this.anchor.x, 2.25),
+      pitch: turnRate(palm.y - this.anchor.y, 1.30),
+    };
+    return { cursor, turn };
+  }
+}

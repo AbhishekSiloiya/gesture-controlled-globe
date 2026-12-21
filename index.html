@@ -20,9 +20,10 @@
       <h1>Globe Explorer</h1>
       <div class="gesture-strip" id="gesture-strip" hidden aria-label="Gesture hints">
         <span>☝ Point</span>
-        <span id="dwell-hint-chip">◎ Hold 3s</span>
-        <span>👌 Drag</span>
-        <span>👐 Zoom</span>
+        <span id="dwell-hint-chip">◎ Hold 2s</span>
+        <span class="standard-gesture">👌 Drag</span>
+        <span class="standard-gesture">👐 Zoom</span>
+        <span class="tablet-gesture">Pinch · Move to turn · Release to stop</span>
       </div>
       <p id="feedback" class="hud-status" role="status">Loading 4K Earth…</p>
     </div>
@@ -32,24 +33,17 @@
         <button id="mode-explore" type="button" class="hud-btn active" aria-pressed="true">Explore</button>
         <button id="mode-camera" type="button" class="hud-btn" aria-pressed="false" disabled>Camera</button>
       </div>
+      <button id="tablet-camera-toggle" type="button" class="hud-btn" aria-pressed="false" hidden>Tablet / TV</button>
       <button id="surprise" type="button" class="hud-btn" title="Fly to a random country (S)" aria-label="Surprise me with a random country">🎲 Surprise</button>
       <button id="sound-toggle" type="button" class="hud-btn icon-only" title="Toggle gentle sounds" aria-label="Enable sound" aria-pressed="false">♪</button>
       <button id="recenter" type="button" class="hud-btn" title="Reset view and close panel (R)">Reset</button>
+      <div id="tablet-zoom" class="pill-group" role="group" aria-label="Globe zoom" hidden>
+        <button type="button" class="hud-btn icon-only" data-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" class="hud-btn icon-only" data-zoom="in" aria-label="Zoom in">+</button>
+      </div>
       <button id="fullscreen" type="button" class="hud-btn icon-only" title="Toggle fullscreen" aria-label="Toggle fullscreen">⛶</button>
     </div>
   </header>
-
-  <!-- Minimal camera pill bar (only shown in Camera mode) -->
-  <div class="gesture-toolbar" id="gesture-toolbar" hidden>
-    <span class="profile-chip" id="profile-name">Standard hand</span>
-    <div class="dwell-picker" role="group" aria-label="Hold duration to select">
-      <button type="button" class="mini-btn" data-dwell="1500" aria-pressed="false">1.5s</button>
-      <button type="button" class="mini-btn" data-dwell="2000" aria-pressed="false">2s</button>
-      <button type="button" class="mini-btn active" data-dwell="3000" aria-pressed="true">3s</button>
-    </div>
-    <button id="btn-calibrate" type="button" class="chip-btn">Map hands</button>
-    <button id="camera" type="button" class="chip-btn primary">Stop</button>
-  </div>
 
   <!-- Floating live hover badge -->
   <div class="hover-pill" id="hover-readout" aria-live="polite" hidden></div>
@@ -78,15 +72,27 @@
     </div>
   </div>
 
-  <!-- Bottom region dock -->
-  <nav class="region-dock" id="region-dock" aria-label="Jump to region">
-    <button type="button" class="region-btn" data-region="africa">Africa</button>
-    <button type="button" class="region-btn" data-region="asia">Asia</button>
-    <button type="button" class="region-btn" data-region="europe">Europe</button>
-    <button type="button" class="region-btn" data-region="north-america">North America</button>
-    <button type="button" class="region-btn" data-region="south-america">South America</button>
-    <button type="button" class="region-btn" data-region="oceania">Oceania</button>
-  </nav>
+  <div class="bottom-controls" id="bottom-controls">
+    <div class="gesture-toolbar" id="gesture-toolbar" hidden>
+      <span class="profile-chip" id="profile-name">Standard hand</span>
+      <div class="dwell-picker" role="group" aria-label="Hold duration to select">
+        <button type="button" class="mini-btn" data-dwell="1500" aria-pressed="false">1.5s</button>
+        <button type="button" class="mini-btn active" data-dwell="2000" aria-pressed="true">2s</button>
+        <button type="button" class="mini-btn" data-dwell="3000" aria-pressed="false">3s</button>
+      </div>
+      <button id="btn-calibrate" type="button" class="chip-btn">Map hands</button>
+      <button id="camera" type="button" class="chip-btn primary">Stop</button>
+    </div>
+
+    <nav class="region-dock" id="region-dock" aria-label="Jump to region">
+      <button type="button" class="region-btn" data-region="africa">Africa</button>
+      <button type="button" class="region-btn" data-region="asia">Asia</button>
+      <button type="button" class="region-btn" data-region="europe">Europe</button>
+      <button type="button" class="region-btn" data-region="north-america">North America</button>
+      <button type="button" class="region-btn" data-region="south-america">South America</button>
+      <button type="button" class="region-btn" data-region="oceania">Oceania</button>
+    </nav>
+  </div>
 
   <!-- Vibrant Infographic Discovery Panel -->
   <aside class="panel" id="panel" aria-label="Discovery panel" hidden>
@@ -95,7 +101,7 @@
       <div class="hero-scrim"></div>
       <div class="hero-top-row">
         <span class="hero-region-pill" id="panel-region">Oceania</span>
-        <button id="panel-close" type="button" class="hero-close" aria-label="Close panel">✕</button>
+        <button id="panel-close" type="button" class="hero-close" aria-label="Close panel">Close ✕</button>
       </div>
       <div class="hero-bottom">
         <div class="hero-flag" id="hero-flag" aria-hidden="true"></div>

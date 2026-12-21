@@ -4,7 +4,7 @@ An interactive full-screen 3D Earth built for children and families to explore *
 
 - **Live app (HTTPS, works on laptops, tablets & phones):** [https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)
 - **GitHub repo:** [AbhishekSiloiya/gesture-controlled-globe](https://github.com/AbhishekSiloiya/gesture-controlled-globe)
-- **Latest release report (`v1.1.1`):** [RELEASE_v1.1.1.md](./docs/RELEASE_v1.1.1.md) (previous: [RELEASE_v1.1.0.md](./docs/RELEASE_v1.1.0.md))
+- **Latest release report (`v1.2.0`):** [RELEASE_v1.2.0.md](./docs/RELEASE_v1.2.0.md) (previous: [RELEASE_v1.1.1.md](./docs/RELEASE_v1.1.1.md))
 - **Roadmap & next phases:** [ROADMAP.md](./docs/ROADMAP.md)
 - **Key learnings & bug log:** [LEARNINGS.md](./docs/LEARNINGS.md)
 - **Product brief:** [PRODUCT_BRIEF.md](./docs/PRODUCT_BRIEF.md)
@@ -22,10 +22,11 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in Chrome or Edge. Support
 
 1. **Explore (default):** Drag to rotate with smooth inertia, scroll/pinch to zoom (26%–280%), double-click a country to zoom straight in (`1.45×`), press **`🎲 Surprise`** (`S`) to fly to a random country, or use the 6 region dock buttons. Keyboard: `Escape` close, `R` reset, `S` surprise, arrow keys nudge.
 2. **Camera:** Hand-gesture control across the entire screen with **60fps target interpolation** and a 3-step hand-mapping wizard (**Open → Pinch → Reach**, plus **Child hand** / **Standard** presets).
-   - **Point** at any button, tab, close icon, or **country** — hold steady (`1.5s / 2s / 3s` picker) to fill the green circular dwell ring and open cleanly.
+   - **Point** at any button, tab, big **`Close ✕`** button, or **country** — hold steady (`1.5s / 2s / 3s` picker, **`2s` default**) to fill the green circular dwell ring and open cleanly. Small wobbles pause instead of resetting.
    - **Quick thumb-index tap** opens immediately; **double-pinch** zooms straight into small countries like Fiji or Thailand.
    - **Pinch & drag** on open Earth to turn it (globe locks automatically while hovering inside the open panel or HUD docks).
    - **Two-hand pinch** zooms smoothly in and out.
+3. **Tablet / TV Camera (opt-in on phones/tablets):** Tap **`Camera → Tablet / TV`** for center-frame hand reach, one-hand pinch-to-turn, direct touch fallback, `− / +` zoom pills, and large **`Close ✕` / `Back` / `Next`** controls. Laptop browsers stay unchanged.
 
 ## Discovery panel (`v1.1.0`)
 
@@ -45,7 +46,7 @@ Zero dependencies — requires Node.js 20+:
 npm test
 ```
 
-Runs **24 automated unit & strict QE tests** covering projection math, Natural Earth region/country lookup, mainland label bounds (`FRA`, `USA`), Fiji magnetic island snap, 6 region JSONs, **all 177 countries × 5 tabs (885 records)**, 0 missing capitals, 0 subregion leaks, 0 cross-country phrase leaks, asset integrity on disk, mobile/tablet camera constraints, hand calibration, and `AirExploreController` debounce/dwell/zoom/lockGlobe behavior.
+Runs **26 automated unit & strict QE tests** covering projection math, Natural Earth region/country lookup, mainland label bounds (`FRA`, `USA`), Fiji magnetic island snap, 6 region JSONs, **all 177 countries × 5 tabs (885 records)**, 0 missing capitals, 0 subregion leaks, 0 cross-country phrase leaks, asset integrity on disk, mobile/tablet camera constraints, `TabletCameraController` corner reach/deadzone/turning, hand calibration, and `AirExploreController` debounce/dwell/zoom/lockGlobe behavior.
 
 ## Project structure
 
@@ -64,7 +65,7 @@ Runs **24 automated unit & strict QE tests** covering projection math, Natural E
 | `data/geography/` | `countries.geojson` (177), `regions.geojson` (7), `country-extras.json` (176 capitals, flags, TZs, 130 phrasebooks) |
 | `data/discovery/` | `all-countries.json` (177 countries), `countries/*.json` (flagship packs), `regions/*.json` (6), `infographics.json` |
 | `assets/` | `earth-4k.jpg`, `earth.jpg`, `manifest.json`, `discovery/regions/`, `discovery/topics/`, `discovery/countries/` |
-| `docs/` | `RELEASE_v1.1.1.md`, `RELEASE_v1.1.0.md`, `ROADMAP.md`, `LEARNINGS.md`, `PRODUCT_BRIEF.md` |
+| `docs/` | `RELEASE_v1.2.0.md`, `RELEASE_v1.1.1.md`, `RELEASE_v1.1.0.md`, `ROADMAP.md`, `LEARNINGS.md`, `PRODUCT_BRIEF.md` |
 | `tests/` | `explorer.test.mjs` and `gestures.test.mjs` |
 
 ## Credits & privacy

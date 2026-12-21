@@ -354,15 +354,21 @@ button.active:hover:enabled, button.primary:hover:enabled, button.active.air-hov
   backdrop-filter: blur(10px);
 }
 .hero-close {
-  width: 34px;
-  height: 34px;
+  min-width: 92px;
+  min-height: 42px;
   border-radius: 999px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(8, 14, 28, 0.76);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  font-size: 0.95rem;
+  padding: 0 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(10, 18, 36, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
 }
 .hero-bottom {
   position: absolute;
@@ -997,4 +1003,112 @@ body.is-mobile .calibration-card {
 @media (max-width: 600px) {
   .panel { bottom: 96px; max-height: 58dvh; }
   .region-dock { border-radius: 18px; flex-wrap: wrap; }
+}
+
+.bottom-controls { display: contents; }
+.tablet-gesture { display: none; }
+
+body.tablet-camera .stage video { opacity: 0; }
+body.tablet-camera.is-calibrating .stage video { opacity: 0.56; }
+body.tablet-camera .standard-gesture { display: none; }
+body.tablet-camera .tablet-gesture { display: inline; }
+body.tablet-camera .hud-top {
+  top: max(10px, env(safe-area-inset-top));
+  justify-content: center;
+  gap: 5px;
+}
+body.tablet-camera .hud-actions { justify-content: center; }
+body.tablet-camera .hud-brand { justify-content: center; }
+body.tablet-camera .hud-btn,
+body.tablet-camera .chip-btn,
+body.tablet-camera .mini-btn,
+body.tablet-camera .region-btn,
+body.tablet-camera .scroll-pill-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+body.tablet-camera .hud-btn.icon-only { padding-inline: 8px; }
+body.tablet-camera #tablet-camera-toggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+body.tablet-camera .bottom-controls {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+body.tablet-camera .gesture-toolbar,
+body.tablet-camera .region-dock {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  justify-content: center;
+  border-radius: 16px;
+  pointer-events: auto;
+}
+body.tablet-camera .panel {
+  top: var(--tablet-panel-top, 124px);
+  bottom: var(--tablet-panel-bottom, 130px);
+  right: max(18px, env(safe-area-inset-right));
+  left: auto;
+  width: min(490px, 43vw);
+  max-height: none;
+}
+body.tablet-camera .hover-pill { top: var(--tablet-panel-top, 124px); }
+body.tablet-camera .hero-close {
+  min-height: 50px;
+  min-width: 112px;
+  padding: 0 18px;
+  font-size: 0.96rem;
+  border-width: 2px;
+}
+body.tablet-camera .v-tab { min-height: 44px; min-width: 44px; }
+body.tablet-camera .air-cursor.label-left .air-cursor-label {
+  left: auto;
+  right: calc(100% + 10px);
+}
+
+@media (orientation: portrait) {
+  body.tablet-camera .panel {
+    top: auto;
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    width: auto;
+    max-height: min(52dvh, calc(100dvh - var(--tablet-panel-top, 124px) - var(--tablet-panel-bottom, 130px)));
+  }
+}
+
+@media (max-width: 600px) {
+  body.tablet-camera .profile-chip { display: none; }
+  body.tablet-camera .hud-actions { gap: 4px; }
+  body.tablet-camera .hud-btn { padding-inline: 8px; }
+  body.tablet-camera .region-dock { display: grid; grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (orientation: landscape) and (max-height: 440px) {
+  body.tablet-camera.is-tracking .hud-brand,
+  body.tablet-camera .profile-chip,
+  body.tablet-camera .hero-region-pill,
+  body.tablet-camera .hero-badge { display: none; }
+  body.tablet-camera .hero-banner,
+  body.tablet-camera .hero-banner.is-country-hero { height: 56px; }
+  body.tablet-camera .hero-top-row { justify-content: flex-end; }
+  body.tablet-camera .hero-bottom { left: 10px; right: 116px; bottom: 7px; }
+  body.tablet-camera .hero-close { min-height: 40px; min-width: 88px; padding: 0 12px; font-size: 0.84rem; }
+  body.tablet-camera .hero-title-wrap h2 { font-size: 1.12rem; }
+  body.tablet-camera .panel-scroll-bar { padding-block: 4px; }
+}
+
+@media (orientation: landscape) and (max-height: 440px) and (min-width: 760px) {
+  body.tablet-camera .bottom-controls { flex-direction: row; justify-content: center; }
+  body.tablet-camera .gesture-toolbar,
+  body.tablet-camera .region-dock { flex-wrap: nowrap; }
+  body.tablet-camera .region-btn { padding-inline: 7px; }
 }
