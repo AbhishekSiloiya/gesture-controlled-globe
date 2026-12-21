@@ -1,6 +1,6 @@
-# Engineering & UX Learnings (v0.1.0 → v1.2.0)
+# Engineering & UX Learnings (v0.1.0 → v1.3.0)
 
-Key discoveries, bugs caught during real webcam testing, and architectural decisions from bringing **Globe Explorer** to `v1.2.0` ([https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)).
+Key discoveries, bugs caught during real webcam testing, and architectural decisions from bringing **Globe Explorer** to `v1.3.0` ([https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)).
 
 ## What changed from the original plan
 
@@ -32,6 +32,7 @@ Key discoveries, bugs caught during real webcam testing, and architectural decis
 14. **Fixed `left: 50%` dock shrink-wrapping to `50vw`:** Without `width: max-content;`, `.region-dock` shrunk to half the viewport width and wrapped onto 2 rows behind the panel on `1024×768` tablets. Adding `width: max-content;` keeps all 6 region pills cleanly single-row across desktop and tablet sizes.
 15. **Hair-trigger dwell resets & tiny Close icon on tablets:** A `3s` default hold felt sluggish, a `16px` anchor threshold restarted country dwell from zero on normal hand wobble, and there was no grace period for brief slips off a button/island. Fixed in `v1.2.0` with a **`2s` default (`v2` storage key)**, **`350ms` pause-and-resume grace window**, **`48px` country anchor tolerance**, micro-jitter deadzone (`0.008`), and a big **`Close ✕` pill button (`112×50px` in Tablet/TV mode)**.
 16. **Hiding a sibling inside `justify-content: space-between` shifts the other child left:** On `844×390` landscape phones, hiding `.hero-region-pill` pushed `Close ✕` over the country flag/title. Fixed with `justify-content: flex-end;` on `.hero-top-row`.
+17. **Single-sentence cards undersell large diverse countries on TVs:** One paragraph about dosa or tigers didn't capture India's scale and looked small from across a room. Adding backward-compatible `{ label, detail }` `highlights` arrays across all 885 country records + 30 regional records with bigger `1.05rem`/`0.94rem` typography transformed readability while keeping existing `fact.text` intact.
 
 ## Principles for next phases
 

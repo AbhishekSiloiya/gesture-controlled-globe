@@ -16,7 +16,12 @@
       "topic": "Language",
       "placeName": "Brasília, Brazil",
       "coordinates": [-47.88, -15.79],
-      "text": "Unlike most of South America, Brazil speaks Portuguese! Say a big cheerful Olá when meeting new friends.",
+      "text": "Unlike most of its South American neighbours, Brazil speaks lively, musical Portuguese!",
+      "highlights": [
+        { "label": "Brazilian Portuguese", "detail": "Known for warm sing-song accents that sound distinct from Portugal’s European style." },
+        { "label": "Indigenous roots", "detail": "Many place, fruit, and animal names — like jaguar, capybara, and açaí — come from Tupi languages." },
+        { "label": "Try saying", "detail": "Olá (hello), Obrigado / Obrigada (thank you), and Tchau (goodbye)." }
+      ],
       "sourceLabel": "Britannica — Brazil",
       "sourceUrl": "https://www.britannica.com/place/Brazil/Languages",
       "reviewedOn": "2026-12-21"
@@ -26,7 +31,12 @@
       "topic": "Culture",
       "placeName": "Rio de Janeiro, Brazil",
       "coordinates": [-43.17, -22.91],
-      "text": "Brazil bursts with rhythm during Carnival, when samba drummers, dancers and towering floats fill the streets in dazzling colours.",
+      "text": "Brazil bursts with rhythm, football fever, and festivals blending African, Indigenous, and European traditions.",
+      "highlights": [
+        { "label": "Carnival magic", "detail": "Rio and Salvador explode with samba drums, feathery costumes, and towering parade floats." },
+        { "label": "Football passion", "detail": "Known as the home of jogar bonito (beautiful play), with beach and street games everywhere." },
+        { "label": "Music & capoeira", "detail": "Smooth bossa nova melodies and acrobatic capoeira dance-martial arts echo along the coast." }
+      ],
       "sourceLabel": "Britannica — Carnival",
       "sourceUrl": "https://www.britannica.com/topic/Carnival-Brazil",
       "reviewedOn": "2026-12-21"
@@ -36,7 +46,12 @@
       "topic": "Food",
       "placeName": "Minas Gerais, Brazil",
       "coordinates": [-43.94, -19.92],
-      "text": "Warm, chewy pão de queijo (cheese bread puffs) and frosty purple açaí bowls topped with banana are favourite Brazilian treats!",
+      "text": "Brazilian cooking celebrates rich beans, fresh tropical fruit, smoky barbecues, and warm cheesy breads.",
+      "highlights": [
+        { "label": "Everyday classics", "detail": "Chewy pão de queijo (cheese bread puffs), rice with beans, and hearty feijoada stew." },
+        { "label": "Grill & coast", "detail": "Churrasco open-flame skewers in the south and fragrant coconut moqueca fish stew in Bahia." },
+        { "label": "Sweet & fruity", "detail": "Frosty purple açaí berry bowls with banana and chocolate-fudge brigadeiro party truffles." }
+      ],
       "sourceLabel": "National Geographic — Food",
       "sourceUrl": "https://www.nationalgeographic.com/travel/article/brazil-food-guide",
       "reviewedOn": "2026-12-21"
@@ -46,7 +61,12 @@
       "topic": "Wildlife",
       "placeName": "Manaus, Amazon River",
       "coordinates": [-60.02, -3.12],
-      "text": "Playful pink Amazon river dolphins glide between flooded treetops while colourful toucans chatter in the emerald canopy above.",
+      "text": "Holding much of the Amazon rainforest and Pantanal wetlands, Brazil hosts more species than almost anywhere on Earth.",
+      "highlights": [
+        { "label": "Amazon icons", "detail": "Playful pink river dolphins glide between flooded trees while bright scarlet macaws and toucans fly overhead." },
+        { "label": "Giant wetlands", "detail": "Gentle capybaras (Earth’s largest rodents) relax beside rivers where spotted jaguars prowl." },
+        { "label": "Canopy climbers", "detail": "Golden lion tamarins and slow three-toed sloths live high in emerald treetops." }
+      ],
       "sourceLabel": "WWF — Amazon River Dolphin",
       "sourceUrl": "https://www.worldwildlife.org/species/amazon-river-dolphin",
       "reviewedOn": "2026-12-21"
@@ -56,7 +76,12 @@
       "topic": "Climate",
       "placeName": "Amazon Basin, Brazil",
       "coordinates": [-62.00, -4.00],
-      "text": "Most of Brazil stays warm year-round — the Amazon creates its own rain clouds, keeping the rainforest lush and green!",
+      "text": "Most of Brazil stays warm year-round, powered by the huge Amazon rainforest’s own moisture cycle.",
+      "highlights": [
+        { "label": "Flying rivers", "detail": "Amazon trees release vast mist clouds that create afternoon rainstorms across the continent." },
+        { "label": "Sunny beaches", "detail": "Atlantic coast cities enjoy warm sunshine almost every month." },
+        { "label": "Cooler south", "detail": "Far-southern plateaus see crisp winters and occasional light frost." }
+      ],
       "sourceLabel": "NASA Earth Observatory",
       "sourceUrl": "https://earthobservatory.nasa.gov/world-of-change/Deforestation",
       "reviewedOn": "2026-12-21"

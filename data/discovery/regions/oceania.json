@@ -11,8 +11,14 @@
   "reveal": {
     "prompt": "Find Aotearoa New Zealand for the star story. Then find Australia's north-east coast for the reef story.",
     "targets": [
-      { "factId": "oceania-culture", "label": "Find Matariki (Aotearoa New Zealand)" },
-      { "factId": "oceania-wildlife", "label": "Find the Great Barrier Reef" }
+      {
+        "factId": "oceania-culture",
+        "label": "Find Matariki (Aotearoa New Zealand)"
+      },
+      {
+        "factId": "oceania-wildlife",
+        "label": "Find the Great Barrier Reef"
+      }
     ]
   },
   "facts": [
@@ -20,51 +26,136 @@
       "id": "oceania-language",
       "topic": "Language",
       "placeName": "Aotearoa New Zealand",
-      "coordinates": [174.78, -41.29],
+      "coordinates": [
+        174.78,
+        -41.29
+      ],
       "text": "In te reo Māori, kia ora is a way to say hello. It can also mean thank you.",
       "sourceLabel": "Te Aka Māori Dictionary",
       "sourceUrl": "https://maoridictionary.co.nz/search?keywords=kia+ora",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Polynesian & Māori",
+          "detail": "Say Kia ora (New Zealand), Bula (Fiji), or Talofa (Samoa) with a warm smile."
+        },
+        {
+          "label": "First Nations voices",
+          "detail": "Australia preserves over 250 Aboriginal and Torres Strait Islander living languages."
+        },
+        {
+          "label": "Island diversity",
+          "detail": "Papua New Guinea alone speaks over 800 distinct languages — more than any nation on Earth!"
+        }
+      ]
     },
     {
       "id": "oceania-culture",
       "topic": "Culture",
       "placeName": "Aotearoa New Zealand",
-      "coordinates": [174.76, -36.85],
+      "coordinates": [
+        174.76,
+        -36.85
+      ],
       "text": "In Aotearoa New Zealand, the appearance of the Matariki star cluster in midwinter marks the start of a new year for many Māori.",
       "sourceLabel": "Manatū Taonga",
       "sourceUrl": "https://www.mch.govt.nz/engagement-maori/matariki",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Star stories",
+          "detail": "The rising Matariki star cluster marks the Māori New Year in Aotearoa New Zealand."
+        },
+        {
+          "label": "Ocean voyagers",
+          "detail": "Pacific navigators crossed vast blue oceans reading waves, winds, and night stars."
+        },
+        {
+          "label": "Art & dance",
+          "detail": "From Uluru Dreamtime paintings to Fijian meke dances and woven pandanus mats."
+        }
+      ]
     },
     {
       "id": "oceania-food",
       "topic": "Food",
       "placeName": "Rotorua, Aotearoa New Zealand",
-      "coordinates": [176.25, -38.14],
+      "coordinates": [
+        176.25,
+        -38.14
+      ],
       "text": "A hāngī is a traditional Māori way to cook food using heated stones in an earth oven.",
       "sourceLabel": "Te Ara",
       "sourceUrl": "https://teara.govt.nz/en/maori-foods-kai-maori/page-2",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Earth ovens",
+          "detail": "Māori hāngī, Fijian lovo, and Samoan umu slow-cook feasts underground on glowing hot stones."
+        },
+        {
+          "label": "Fresh reef & fruit",
+          "detail": "Lime-cured fish, creamy coconut milk, sweet taro, and tropical mangoes fill island tables."
+        },
+        {
+          "label": "Bakehouse treats",
+          "detail": "Chocolate-coconut lamingtons and fruity pavlova meringue are beloved across Australia and NZ."
+        }
+      ]
     },
     {
       "id": "oceania-wildlife",
       "topic": "Wildlife",
       "placeName": "Great Barrier Reef, Australia",
-      "coordinates": [146.5, -18.2],
+      "coordinates": [
+        146.5,
+        -18.2
+      ],
       "text": "Green sea turtles use parts of Australia's Great Barrier Reef for feeding and nesting.",
       "sourceLabel": "Smithsonian Ocean",
       "sourceUrl": "https://ocean.si.edu/ocean-life/invertebrates/great-barrier-reef-australia",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Great Barrier Reef",
+          "detail": "Earth’s largest coral reef shelters green sea turtles, clownfish, and manta rays."
+        },
+        {
+          "label": "Unique land animals",
+          "detail": "Kangaroos, koalas, wombats, and fuzzy flightless kiwi birds live nowhere else naturally!"
+        },
+        {
+          "label": "Forest colour",
+          "detail": "Bright birds-of-paradise and green Fiji banded iguanas sparkle in island treetops."
+        }
+      ]
     },
     {
       "id": "oceania-climate",
       "topic": "Climate",
       "placeName": "Darwin, Australia",
-      "coordinates": [130.84, -12.46],
+      "coordinates": [
+        130.84,
+        -12.46
+      ],
       "text": "Darwin, in northern Australia, is warm for much of the year and has a wet season and a dry season.",
       "sourceLabel": "Bureau of Meteorology",
       "sourceUrl": "https://www.bom.gov.au/resources/learn-and-explore/climate-knowledge-centre/australian-climate-zones",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Northern tropics",
+          "detail": "Northern Australia and Pacific islands stay warm year-round with wet and dry seasons."
+        },
+        {
+          "label": "Southern variety",
+          "detail": "Southern Australia and New Zealand enjoy crisp four seasons and snowy mountain peaks."
+        },
+        {
+          "label": "Opposite calendar",
+          "detail": "Summer beach weather shines brightest in December, January, and February!"
+        }
+      ]
     }
   ]
 }

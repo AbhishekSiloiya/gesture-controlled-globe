@@ -466,17 +466,54 @@ test('QE audit: all 177 countries have country-specific content across all 5 tab
     for (const fact of pack.facts) {
       assert.ok(fact.text && fact.text.length >= 25, `Short/empty text in ${name} · ${fact.topic}`);
       assert.match(fact.sourceUrl, /^https:\/\//, `Invalid sourceUrl in ${name} · ${fact.topic}`);
+      assert.ok(Array.isArray(fact.highlights) && fact.highlights.length >= 3,
+        `Missing structured highlights in ${name} · ${fact.topic}`);
+      const seenLabels = new Set();
+      for (const hl of fact.highlights) {
+        assert.ok(hl.label && hl.detail && hl.detail.length >= 18,
+          `Malformed highlight in ${name} · ${fact.topic}: ${JSON.stringify(hl)}`);
+        assert.ok(!seenLabels.has(hl.label), `Duplicate highlight label "${hl.label}" in ${name} · ${fact.topic}`);
+        seenLabels.add(hl.label);
+      }
       totalTabs += 1;
     }
   }
   assert.equal(totalTabs, 177 * 5);
 
+  // Spot-check India covers multiple regions/aspects (not just one item per tab)
+  const ind = combined.get('IND');
+  const indFoodText = JSON.stringify(ind.facts.find((f) => f.topic === 'Food'));
+  assert.match(indFoodText, /North India/i);
+  assert.match(indFoodText, /South India/i);
+  assert.match(indFoodText, /East & West/i);
+  const indWildText = JSON.stringify(ind.facts.find((f) => f.topic === 'Wildlife'));
+  assert.match(indWildText, /Bengal tigers/i);
+  assert.match(indWildText, /elephants/i);
+  assert.match(indWildText, /rhinos/i);
+  assert.match(indWildText, /Asiatic lions/i);
+  assert.match(indWildText, /peacocks/i);
+  const indLangText = JSON.stringify(ind.facts.find((f) => f.topic === 'Language'));
+  assert.match(indLangText, /Hindi/i);
+  assert.match(indLangText, /Tamil/i);
+  assert.match(indLangText, /Bengali/i);
+
   // Spot-check Fiji specifically (user example)
   const fji = combined.get('FJI');
-  assert.match(fji.facts.find((f) => f.topic === 'Food').text, /Kokoda/i);
-  assert.match(fji.facts.find((f) => f.topic === 'Language').text, /Bula/i);
-  assert.match(fji.facts.find((f) => f.topic === 'Culture').text, /meke/i);
-  assert.match(fji.facts.find((f) => f.topic === 'Wildlife').text, /Fiji/i);
+  assert.match(JSON.stringify(fji.facts.find((f) => f.topic === 'Food')), /Kokoda/i);
+  assert.match(JSON.stringify(fji.facts.find((f) => f.topic === 'Language')), /Bula/i);
+  assert.match(JSON.stringify(fji.facts.find((f) => f.topic === 'Culture')), /meke/i);
+  assert.match(JSON.stringify(fji.facts.find((f) => f.topic === 'Wildlife')), /Fiji/i);
+
+  // All 6 regional discovery packs must also carry structured highlights
+  for (const regionId of allRegionIds) {
+    const rec = JSON.parse(
+      fs.readFileSync(new URL(`../data/discovery/regions/${regionId}.json`, import.meta.url), 'utf8'),
+    );
+    for (const fact of rec.facts) {
+      assert.ok(Array.isArray(fact.highlights) && fact.highlights.length >= 3,
+        `Missing highlights in region ${regionId} · ${fact.topic}`);
+    }
+  }
 });
 
 test('strict QE: zero missing capitals, zero subregion leaks, zero cross-country wrong phrases', () => {

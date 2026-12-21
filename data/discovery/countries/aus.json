@@ -16,7 +16,12 @@
       "topic": "Language",
       "placeName": "Canberra, Australia",
       "coordinates": [149.13, -35.28],
-      "text": "Aboriginal and Torres Strait Islander peoples have spoken over 250 languages for tens of thousands of years, alongside cheerful Aussie slang like G'day!",
+      "text": "Australia pairs one of the world’s oldest living language heritages with lively everyday English.",
+      "highlights": [
+        { "label": "First Nations voices", "detail": "Aboriginal and Torres Strait Islander peoples have spoken over 250 languages for tens of thousands of years." },
+        { "label": "Friendly slang", "detail": "Locals love playful shortenings like arvo (afternoon), brekkie (breakfast), and G’day!" },
+        { "label": "Indigenous words", "detail": "Everyday words like kangaroo, koala, wombat, and billabong come from First Nations languages." }
+      ],
       "sourceLabel": "AIATSIS — Languages",
       "sourceUrl": "https://aiatsis.gov.au/explore/living-languages",
       "reviewedOn": "2026-12-21"
@@ -26,7 +31,12 @@
       "topic": "Culture",
       "placeName": "Uluru, Australia",
       "coordinates": [131.04, -25.34],
-      "text": "Aboriginal art and storytelling share deep knowledge of the land, stars and waterholes across Australia's red desert heart.",
+      "text": "Ancient storytelling, vibrant cities, and outdoor beach life shape everyday culture across the island continent.",
+      "highlights": [
+        { "label": "Dreamtime stories", "detail": "First Nations dot paintings, songlines, and didgeridoo music share deep knowledge of land and stars." },
+        { "label": "Landmarks", "detail": "Giant red sandstone Uluru in the Outback and the sail-shaped Sydney Opera House on the harbour." },
+        { "label": "Sport & outdoors", "detail": "Families gather for backyard cricket, surf life-saving, footy, and sunny park barbecues." }
+      ],
       "image": "assets/discovery/countries/aus/culture.jpg",
       "sourceLabel": "Parks Australia — Uluru",
       "sourceUrl": "https://parksaustralia.gov.au/uluru/",
@@ -37,7 +47,12 @@
       "topic": "Food",
       "placeName": "Melbourne, Australia",
       "coordinates": [144.96, -37.81],
-      "text": "Families love crunchy lamingtons — fluffy sponge cake dipped in chocolate and rolled in coconut — and warm meat pies at sports matches!",
+      "text": "Australian food mixes beloved classic treats, native bush ingredients, and global flavours from across Asia and Europe.",
+      "highlights": [
+        { "label": "Sweet icons", "detail": "Chocolate-dipped coconut lamingtons, crunchy Anzac biscuits, and fruity pavlova meringue." },
+        { "label": "Savoury favourites", "detail": "Warm flaky meat pies, seaside fish and chips, weekend sausage sizzles, and Vegemite on toast." },
+        { "label": "Native bush foods", "detail": "Macadamia nuts, tangy finger limes, and lemon myrtle flavour dishes and drinks." }
+      ],
       "sourceLabel": "Britannica — Australia",
       "sourceUrl": "https://www.britannica.com/place/Australia/Daily-life-and-social-customs",
       "reviewedOn": "2026-12-21"
@@ -47,7 +62,12 @@
       "topic": "Wildlife",
       "placeName": "Great Barrier Reef, Australia",
       "coordinates": [146.50, -18.20],
-      "text": "Australia is famous for marsupials like sleepy koalas perched in eucalyptus trees and bouncing kangaroos — plus green sea turtles on the reef!",
+      "text": "Because Australia separated long ago, most of its mammals and reptiles live nowhere else on Earth!",
+      "highlights": [
+        { "label": "Unique marsupials", "detail": "Bouncing kangaroos, sleepy eucalyptus-munching koalas, and sturdy wombats carry young in pouches." },
+        { "label": "Egg-laying marvels", "detail": "Duck-billed platypuses and spiky echidnas are rare mammals that actually lay eggs." },
+        { "label": "Reef & sky", "detail": "Green sea turtles swim along the Great Barrier Reef while laughing kookaburras call from gum trees." }
+      ],
       "image": "assets/discovery/countries/aus/wildlife.jpg",
       "sourceLabel": "Smithsonian Ocean",
       "sourceUrl": "https://ocean.si.edu/ocean-life/invertebrates/great-barrier-reef-australia",
@@ -58,7 +78,12 @@
       "topic": "Climate",
       "placeName": "Darwin, Australia",
       "coordinates": [130.84, -12.46],
-      "text": "Because Australia is in the Southern Hemisphere, Christmas falls in warm summer sunshine — and northern Darwin has a wet and dry season.",
+      "text": "In the Southern Hemisphere, Australia’s seasons are flipped — summer sunshine arrives in December!",
+      "highlights": [
+        { "label": "Tropical north", "detail": "Darwin and Cairns experience a dramatic rainy wet season and a clear sunny dry season." },
+        { "label": "Red Outback", "detail": "The vast central desert gets fierce sunny days, clear starry nights, and very little rain." },
+        { "label": "Mild south", "detail": "Sydney, Melbourne, and Perth enjoy four comfortable seasons with beach summers and cool winters." }
+      ],
       "sourceLabel": "Bureau of Meteorology",
       "sourceUrl": "https://www.bom.gov.au/resources/learn-and-explore/climate-knowledge-centre/australian-climate-zones",
       "reviewedOn": "2026-12-21"

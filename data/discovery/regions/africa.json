@@ -11,8 +11,14 @@
   "reveal": {
     "prompt": "Find East Africa to explore Kiswahili, then visit the Serengeti plains to spot great herds on the move.",
     "targets": [
-      { "factId": "africa-language", "label": "Find East Africa (Kiswahili)" },
-      { "factId": "africa-wildlife", "label": "Find the Serengeti" }
+      {
+        "factId": "africa-language",
+        "label": "Find East Africa (Kiswahili)"
+      },
+      {
+        "factId": "africa-wildlife",
+        "label": "Find the Serengeti"
+      }
     ]
   },
   "facts": [
@@ -20,51 +26,136 @@
       "id": "africa-language",
       "topic": "Language",
       "placeName": "Dar es Salaam, Tanzania",
-      "coordinates": [39.21, -6.79],
+      "coordinates": [
+        39.21,
+        -6.79
+      ],
       "text": "Kiswahili is spoken across East Africa, connecting neighbours in Tanzania, Kenya, Uganda and beyond.",
       "sourceLabel": "UNESCO Swahili Day",
       "sourceUrl": "https://www.unesco.org/en/days/kiswahili-language",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Language richness",
+          "detail": "Over 2,000 languages flourish — from Swahili and Arabic to Yoruba, isiZulu, and Amharic."
+        },
+        {
+          "label": "Musical clicks",
+          "detail": "Several southern African languages weave crisp melodic clicks straight into speech!"
+        },
+        {
+          "label": "Friendly greetings",
+          "detail": "Say Jambo, Marhaba, Sawubona, or Sannu to spread warmth."
+        }
+      ]
     },
     {
       "id": "africa-culture",
       "topic": "Culture",
       "placeName": "Great Zimbabwe",
-      "coordinates": [30.93, -20.27],
+      "coordinates": [
+        30.93,
+        -20.27
+      ],
       "text": "Builders at Great Zimbabwe crafted towering stone walls without mortar nearly a thousand years ago.",
       "sourceLabel": "UNESCO World Heritage",
       "sourceUrl": "https://whc.unesco.org/en/list/364/",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Ancient empires",
+          "detail": "Pyramids of Giza, Great Zimbabwe stone walls, and Timbuktu’s legendary libraries."
+        },
+        {
+          "label": "Rhythm & textile",
+          "detail": "Vibrant kente and Ankara prints, talking drums, and joyful storytelling dances."
+        },
+        {
+          "label": "Global pop",
+          "detail": "Energetic Afrobeats music and world-record marathon runners inspire millions."
+        }
+      ]
     },
     {
       "id": "africa-food",
       "topic": "Food",
       "placeName": "Lagos, Nigeria",
-      "coordinates": [3.38, 6.52],
+      "coordinates": [
+        3.38,
+        6.52
+      ],
       "text": "Jollof rice is a beloved West African dish cooked with tomatoes, peppers and warm spices for celebrations.",
       "sourceLabel": "BBC Travel",
       "sourceUrl": "https://www.bbc.com/travel/article/20210607-the-fierce-west-african-debate-over-jollof-rice",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Festive rice",
+          "detail": "Smoky Jollof rice, fragrant North African couscous, and spiced Zanzibar pilau."
+        },
+        {
+          "label": "Shared stews",
+          "detail": "Slow-cooked tagines, peanut soups, and soft maize ugali bring families together."
+        },
+        {
+          "label": "Sweet tea & spice",
+          "detail": "Bubbly Moroccan mint tea, red rooibos tea, and real Madagascar vanilla."
+        }
+      ]
     },
     {
       "id": "africa-wildlife",
       "topic": "Wildlife",
       "placeName": "Serengeti, Tanzania",
-      "coordinates": [34.83, -2.33],
+      "coordinates": [
+        34.83,
+        -2.33
+      ],
       "text": "More than a million wildebeest cross the Serengeti each year following fresh rain and green grass.",
       "sourceLabel": "UNESCO Serengeti",
       "sourceUrl": "https://whc.unesco.org/en/list/156/",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Savanna icons",
+          "detail": "Elephants, lions, giraffes, rhinos, zebras, and the fastest land animal — the cheetah!"
+        },
+        {
+          "label": "Island wonders",
+          "detail": "Lemurs and colourful chameleons evolved uniquely on Madagascar."
+        },
+        {
+          "label": "Surprising coasts",
+          "detail": "Tuxedoed African penguins waddle on sunny South African beaches!"
+        }
+      ]
     },
     {
       "id": "africa-climate",
       "topic": "Climate",
       "placeName": "Sahara Desert",
-      "coordinates": [9.0, 23.4],
+      "coordinates": [
+        9,
+        23.4
+      ],
       "text": "The Sahara is blazing hot under the daytime sun, yet desert nights can turn surprisingly chilly.",
       "sourceLabel": "NASA Earth Observatory",
       "sourceUrl": "https://earthobservatory.nasa.gov/biome/biodesert.php",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Golden Sahara",
+          "detail": "Earth’s largest hot desert shines brightly across the northern belt."
+        },
+        {
+          "label": "Rainforest heart",
+          "detail": "Warm equatorial rains feed the lush emerald Congo Basin."
+        },
+        {
+          "label": "Highland coolness",
+          "detail": "High peaks like Mount Kilimanjaro wear snowcaps right near the equator!"
+        }
+      ]
     }
   ]
 }

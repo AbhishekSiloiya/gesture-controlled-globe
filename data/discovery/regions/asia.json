@@ -11,8 +11,14 @@
   "reveal": {
     "prompt": "Find Japan for New Year meals, then travel to Sichuan's misty bamboo hills to find giant pandas.",
     "targets": [
-      { "factId": "asia-culture", "label": "Find Kyoto, Japan" },
-      { "factId": "asia-wildlife", "label": "Find Sichuan (Giant Pandas)" }
+      {
+        "factId": "asia-culture",
+        "label": "Find Kyoto, Japan"
+      },
+      {
+        "factId": "asia-wildlife",
+        "label": "Find Sichuan (Giant Pandas)"
+      }
     ]
   },
   "facts": [
@@ -20,51 +26,136 @@
       "id": "asia-language",
       "topic": "Language",
       "placeName": "New Delhi, India",
-      "coordinates": [77.21, 28.61],
+      "coordinates": [
+        77.21,
+        28.61
+      ],
       "text": "India is home to hundreds of languages — namaste is a respectful Hindi greeting spoken with palms together.",
       "sourceLabel": "Britannica — India",
       "sourceUrl": "https://www.britannica.com/place/India/Languages",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Script diversity",
+          "detail": "Devanagari, Chinese characters, Hangul, Thai loops, and Arabic all flourish across Asia."
+        },
+        {
+          "label": "Musical tones",
+          "detail": "Mandarin, Vietnamese, and Thai use rising and falling pitch tones to shape meaning."
+        },
+        {
+          "label": "Warm greetings",
+          "detail": "Namaste, Konnichiwa, Sawatdee, and Merhaba carry respect and kindness."
+        }
+      ]
     },
     {
       "id": "asia-culture",
       "topic": "Culture",
       "placeName": "Kyoto, Japan",
-      "coordinates": [135.77, 35.01],
+      "coordinates": [
+        135.77,
+        35.01
+      ],
       "text": "Families in Japan celebrate New Year with osechi-ryōri — colourful lacquered boxes filled with lucky foods.",
       "sourceLabel": "UNESCO Washoku",
       "sourceUrl": "https://ich.unesco.org/en/RL/washoku-traditional-dietary-cultures-of-the-japanese-notably-for-the-celebration-of-new-year-00869",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Ancient wonders",
+          "detail": "From the Taj Mahal and Great Wall to golden temples in Kyoto and Cambodia."
+        },
+        {
+          "label": "Festivals of light",
+          "detail": "Diwali diyas, Lunar New Year lanterns, Songkran water splashes, and cherry-blossom picnics."
+        },
+        {
+          "label": "Craft & innovation",
+          "detail": "Silk weaving and origami sit alongside bullet trains and modern robotics."
+        }
+      ]
     },
     {
       "id": "asia-food",
       "topic": "Food",
       "placeName": "Bangkok, Thailand",
-      "coordinates": [100.50, 13.76],
+      "coordinates": [
+        100.5,
+        13.76
+      ],
       "text": "Thai cooking balances four tastes in one dish: sweet, salty, sour and spicy — often with fresh herbs.",
       "sourceLabel": "Britannica — Thai cuisine",
       "sourceUrl": "https://www.britannica.com/place/Thailand/Daily-life-and-social-customs",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Bold spice trails",
+          "detail": "India’s curries and dosas, Thailand’s sweet-sour-spicy bowls, and fragrant Sichuan dishes."
+        },
+        {
+          "label": "Noodles & rice",
+          "detail": "Steaming ramen, Vietnamese pho, golden biryani, and crisp Turkish simit breads."
+        },
+        {
+          "label": "Sweet teas",
+          "detail": "Spiced chai, green matcha, and sweet tulip-glass black tea finish meals warmly."
+        }
+      ]
     },
     {
       "id": "asia-wildlife",
       "topic": "Wildlife",
       "placeName": "Sichuan, China",
-      "coordinates": [103.50, 30.80],
+      "coordinates": [
+        103.5,
+        30.8
+      ],
       "text": "Giant pandas live in the cool bamboo forests of China's mountains and spend most of each day munching bamboo.",
       "sourceLabel": "WWF — Giant Panda",
       "sourceUrl": "https://www.worldwildlife.org/species/giant-panda",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Iconic giants",
+          "detail": "Bengal tigers, Asian elephants, one-horned rhinos, and cuddly bamboo-munching giant pandas."
+        },
+        {
+          "label": "Extreme habitats",
+          "detail": "Snow leopards patrol snowy Himalayas while orangutans swing in Borneo rainforests."
+        },
+        {
+          "label": "Warm reefs",
+          "detail": "Southeast Asia’s Coral Triangle sparkles with Earth’s richest marine biodiversity."
+        }
+      ]
     },
     {
       "id": "asia-climate",
       "topic": "Climate",
       "placeName": "Cherrapunji, India",
-      "coordinates": [91.73, 25.27],
+      "coordinates": [
+        91.73,
+        25.27
+      ],
       "text": "Seasonal monsoon winds bring months of heavy summer rain to South Asia, feeding rivers and farms.",
       "sourceLabel": "National Geographic — Monsoon",
       "sourceUrl": "https://education.nationalgeographic.org/resource/monsoon/",
-      "reviewedOn": "2026-12-20"
+      "reviewedOn": "2026-12-20",
+      "highlights": [
+        {
+          "label": "Monsoon magic",
+          "detail": "Summer ocean winds bring life-giving rain across southern and eastern Asia."
+        },
+        {
+          "label": "Frozen peaks",
+          "detail": "The mighty Himalayas stay crowned in ice year-round above warm green valleys."
+        },
+        {
+          "label": "Sunny deserts",
+          "detail": "Dry golden deserts stretch across Western and Central Asia."
+        }
+      ]
     }
   ]
 }

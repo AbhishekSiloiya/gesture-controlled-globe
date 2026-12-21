@@ -90,6 +90,7 @@ const factPlaceBtn = el('fact-place-btn');
 const topicArtWrap = el('topic-art-wrap');
 const topicArt = el('topic-art');
 const factText = el('fact-text');
+const factHighlights = el('fact-highlights');
 const factSource = el('fact-source');
 const phrasesGrid = el('phrases-grid');
 const climateWidget = el('climate-widget');
@@ -681,6 +682,33 @@ function renderFact(record, factId) {
   factText.textContent = fact.text;
   factSource.textContent = `Source: ${fact.sourceLabel} ↗`;
   factSource.href = fact.sourceUrl;
+
+  if (Array.isArray(fact.highlights) && fact.highlights.length) {
+    factHighlights.innerHTML = '';
+    for (const item of fact.highlights) {
+      const li = document.createElement('li');
+      const dot = document.createElement('span');
+      dot.className = 'hl-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      const body = document.createElement('div');
+      body.className = 'hl-body';
+      if (item.label) {
+        const strong = document.createElement('strong');
+        strong.textContent = `${item.label}: `;
+        body.appendChild(strong);
+      }
+      const span = document.createElement('span');
+      span.textContent = item.detail || String(item);
+      body.appendChild(span);
+      li.appendChild(dot);
+      li.appendChild(body);
+      factHighlights.appendChild(li);
+    }
+    factHighlights.hidden = false;
+  } else {
+    factHighlights.innerHTML = '';
+    factHighlights.hidden = true;
+  }
 
   // Country-specific Pixar-style 3D character illustration card (graceful fallback if image not present).
   if (fact.image) {
