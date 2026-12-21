@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0-milestone1",
+  "version": "1.2.0",
   "assets": [
     {
       "id": "earth-blue-marble-4k",
@@ -22,10 +22,105 @@
       "licence": "Public domain (NASA)"
     },
     {
+      "id": "region-art-oceania",
+      "path": "assets/discovery/regions/oceania.jpg",
+      "type": "image/jpeg",
+      "alt": "Vibrant flat-vector illustration of Oceania with Great Barrier Reef turtle, coral, hills, and Matariki stars.",
+      "credit": "Original illustration generated for Globe Explorer",
+      "licence": "Project asset"
+    },
+    {
+      "id": "region-art-africa",
+      "path": "assets/discovery/regions/africa.jpg",
+      "type": "image/jpeg",
+      "alt": "Vibrant flat-vector illustration of Africa featuring Serengeti sunrise, elephants, giraffes, and Great Zimbabwe stone walls.",
+      "credit": "Original illustration generated for Globe Explorer",
+      "licence": "Project asset"
+    },
+    {
+      "id": "region-art-asia",
+      "path": "assets/discovery/regions/asia.jpg",
+      "type": "image/jpeg",
+      "alt": "Vibrant flat-vector illustration of Asia with giant panda in bamboo, Himalayan peaks, cherry blossoms, and lantern.",
+      "credit": "Original illustration generated for Globe Explorer",
+      "licence": "Project asset"
+    },
+    {
+      "id": "region-art-europe",
+      "path": "assets/discovery/regions/europe.jpg",
+      "type": "image/jpeg",
+      "alt": "Vibrant flat-vector illustration of Europe with Northern Lights, colorful cottages, fjord, and Atlantic puffin.",
+      "credit": "Original illustration generated for Globe Explorer",
+      "licence": "Project asset"
+    },
+    {
+      "id": "region-art-north-america",
+      "path": "assets/discovery/regions/north-america.jpg",
+      "type": "image/jpeg",
+      "alt": "Vibrant flat-vector illustration of North America with monarch butterflies, pine mountains, marigolds, and lake.",
+      "credit": "Original illustration generated for Globe Explorer",
+      "licence": "Project asset"
+    },
+    {
+      "id": "region-art-south-america",
+      "path": "assets/discovery/regions/south-america.jpg",
+      "type": "image/jpeg",
+      "alt": "Vibrant flat-vector illustration of South America with pink Amazon river dolphin, toucan, and Andes stone terraces.",
+      "credit": "Original illustration generated for Globe Explorer",
+      "licence": "Project asset"
+    },
+    {
+      "id": "topic-icons",
+      "path": "assets/discovery/topics/",
+      "type": "image/svg+xml",
+      "files": ["language.svg", "culture.svg", "food.svg", "wildlife.svg", "climate.svg"],
+      "credit": "Original vector icons for Globe Explorer",
+      "licence": "Project asset"
+    },
+    {
+      "id": "country-character-art-ind",
+      "path": "assets/discovery/countries/ind/",
+      "type": "image/jpeg",
+      "files": ["culture.jpg", "food.jpg", "wildlife.jpg"],
+      "credit": "Original 3D storybook illustrations for Globe Explorer (India: Diwali, masala dosa, Bengal tiger cub)",
+      "licence": "Project asset"
+    },
+    {
+      "id": "country-character-art-jpn",
+      "path": "assets/discovery/countries/jpn/",
+      "type": "image/jpeg",
+      "files": ["culture.jpg", "food.jpg", "wildlife.jpg"],
+      "credit": "Original 3D storybook illustrations for Globe Explorer (Japan: sakura origami, ramen, snow monkey)",
+      "licence": "Project asset"
+    },
+    {
+      "id": "country-character-art-tur",
+      "path": "assets/discovery/countries/tur/",
+      "type": "image/jpeg",
+      "files": ["culture.jpg", "food.jpg", "wildlife.jpg"],
+      "credit": "Original 3D storybook illustrations for Globe Explorer (Turkey: Cappadocia balloons, simit & baklava, Van cat)",
+      "licence": "Project asset"
+    },
+    {
+      "id": "country-character-art-aus",
+      "path": "assets/discovery/countries/aus/",
+      "type": "image/jpeg",
+      "files": ["culture.jpg", "wildlife.jpg"],
+      "credit": "Original 3D storybook illustrations for Globe Explorer (Australia: Uluru twilight, koala & baby kangaroo)",
+      "licence": "Project asset"
+    },
+    {
       "id": "regions-natural-earth-110m",
       "path": "data/geography/regions.geojson",
       "type": "application/geo+json",
-      "alt": "Simplified world continent and region multipolygons.",
+      "credit": "Natural Earth 1:110m Admin 0 Countries",
+      "sourceUrl": "https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/",
+      "licence": "Public domain (Natural Earth)"
+    },
+    {
+      "id": "countries-natural-earth-110m",
+      "path": "data/geography/countries.geojson",
+      "type": "application/geo+json",
       "credit": "Natural Earth 1:110m Admin 0 Countries",
       "sourceUrl": "https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/",
       "licence": "Public domain (Natural Earth)"

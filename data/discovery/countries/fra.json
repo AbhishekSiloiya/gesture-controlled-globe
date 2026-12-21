@@ -1,0 +1,65 @@
+{
+  "iso": "FRA",
+  "name": "France",
+  "regionId": "europe",
+  "title": "Croissants, art & sparkling towers",
+  "heroBadge": "From sunny lavender fields to the snowy Alps",
+  "climate": {
+    "tempRange": [2, 29],
+    "sunPct": 64,
+    "rainPct": 50,
+    "seasonLabel": "Mild four seasons & snowy Alpine winters"
+  },
+  "facts": [
+    {
+      "id": "fra-language",
+      "topic": "Language",
+      "placeName": "Paris, France",
+      "coordinates": [2.35, 48.86],
+      "text": "French is spoken on five continents! Tap Bonjour or Merci below to hear its smooth, musical accent.",
+      "sourceLabel": "Britannica — French",
+      "sourceUrl": "https://www.britannica.com/topic/French-language",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "fra-culture",
+      "topic": "Culture",
+      "placeName": "Paris, France",
+      "coordinates": [2.29, 48.86],
+      "text": "Every evening in Paris, the iron Eiffel Tower sparkles with thousands of twinkling golden lights for five whole minutes each hour!",
+      "sourceLabel": "Tour Eiffel Official",
+      "sourceUrl": "https://www.toureiffel.paris/en",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "fra-food",
+      "topic": "Food",
+      "placeName": "Lyon, France",
+      "coordinates": [4.83, 45.76],
+      "text": "Flaky golden croissants and warm sweet crêpes folded with strawberries are beloved treats from local French bakeries (boulangeries).",
+      "sourceLabel": "UNESCO — French Meal",
+      "sourceUrl": "https://ich.unesco.org/en/RL/gastronomic-meal-of-the-french-00437",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "fra-wildlife",
+      "topic": "Wildlife",
+      "coordinates": [6.87, 45.92],
+      "placeName": "French Alps",
+      "text": "In France's high mountain meadows, chubby Alpine marmots whistle warnings to friends and curl up underground to nap all winter!",
+      "sourceLabel": "WWF — Alps Wildlife",
+      "sourceUrl": "https://www.worldwildlife.org/places/alps",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "fra-climate",
+      "topic": "Climate",
+      "placeName": "Provence, France",
+      "coordinates": [5.45, 43.53],
+      "text": "Southern France glows with warm sunny summers perfect for purple lavender fields, while northern France stays cooler and breezier.",
+      "sourceLabel": "Météo-France",
+      "sourceUrl": "https://meteofrance.com/",
+      "reviewedOn": "2026-12-21"
+    }
+  ]
+}

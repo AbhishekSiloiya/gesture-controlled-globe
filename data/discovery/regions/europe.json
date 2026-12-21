@@ -1,0 +1,70 @@
+{
+  "id": "europe",
+  "name": "Europe",
+  "title": "Signs in two languages",
+  "hook": "How can a single city have more than one language on its street signs?",
+  "status": "ready",
+  "viewpoint": {
+    "lat": 52,
+    "lon": 14
+  },
+  "reveal": {
+    "prompt": "Find Brussels for bilingual street signs, then jump north to Norway to see where the sky glows green.",
+    "targets": [
+      { "factId": "europe-language", "label": "Find Brussels, Belgium" },
+      { "factId": "europe-climate", "label": "Find Tromsø (Northern Lights)" }
+    ]
+  },
+  "facts": [
+    {
+      "id": "europe-language",
+      "topic": "Language",
+      "placeName": "Brussels, Belgium",
+      "coordinates": [4.35, 50.85],
+      "text": "In Brussels, street signs appear in both French and Dutch because both are official languages of the city.",
+      "sourceLabel": "Visit Brussels",
+      "sourceUrl": "https://www.visit.brussels/en/visitors/plan-your-trip/practical-information",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "europe-culture",
+      "topic": "Culture",
+      "placeName": "Athens, Greece",
+      "coordinates": [23.73, 37.98],
+      "text": "Ancient Greece held the very first Olympic Games almost 3,000 years ago, inspiring today's worldwide games.",
+      "sourceLabel": "Olympics.com",
+      "sourceUrl": "https://olympics.com/ioc/ancient-olympic-games",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "europe-food",
+      "topic": "Food",
+      "placeName": "Naples, Italy",
+      "coordinates": [14.27, 40.85],
+      "text": "Neapolitan pizza-making from southern Italy is recognised by UNESCO as a living craft passed down in families.",
+      "sourceLabel": "UNESCO — Pizzaiuolo",
+      "sourceUrl": "https://ich.unesco.org/en/RL/art-of-neapolitan-pizzaiuolo-00722",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "europe-wildlife",
+      "topic": "Wildlife",
+      "placeName": "Westfjords, Iceland",
+      "coordinates": [-23.12, 65.60],
+      "text": "Atlantic puffins return to Iceland's grassy sea cliffs every summer to raise a single chick called a puffling.",
+      "sourceLabel": "Audubon — Atlantic Puffin",
+      "sourceUrl": "https://www.audubon.org/field-guide/bird/atlantic-puffin",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "europe-climate",
+      "topic": "Climate",
+      "placeName": "Tromsø, Norway",
+      "coordinates": [18.96, 69.65],
+      "text": "Northern Norway sits inside the Arctic Circle, bringing bright midnight sun in summer and dark aurora winters.",
+      "sourceLabel": "Visit Norway",
+      "sourceUrl": "https://www.visitnorway.com/things-to-do/nature-attractions/northern-lights/",
+      "reviewedOn": "2026-12-20"
+    }
+  ]
+}

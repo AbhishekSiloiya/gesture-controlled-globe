@@ -1,6 +1,6 @@
-# Engineering & UX Learnings (v0.1.0 → v1.0.0-m1.2)
+# Engineering & UX Learnings (v0.1.0 → v1.1.0)
 
-Key discoveries, bugs caught during real webcam testing, and architectural decisions from bringing **Globe Explorer** to its first live HTTPS baseline ([https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)).
+Key discoveries, bugs caught during real webcam testing, and architectural decisions from bringing **Globe Explorer** to `v1.1.0` ([https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)).
 
 ## What changed from the original plan
 
@@ -23,6 +23,11 @@ Key discoveries, bugs caught during real webcam testing, and architectural decis
 5. **WebGL `LINEAR` filtering on integer ID masks:** Interpolating between region codes `0` and `2` produced phantom `1` slices along coastlines. Kept `u_mask` strictly `GL_NEAREST` for clean interior tinting while drawing sharp borders as vectors.
 6. **Natural Earth ray-casting wrap bug:** Unwrapping polygon vertices relative to a distant query longitude made Mexico City match Asia. Simplified `pointInRing` to standard ray-casting on Natural Earth's pre-split `[-180, 180]` rings.
 7. **GitHub Pages `.nojekyll` & zsh deploy gotchas:** Added `.nojekyll` so `.mjs` and `.geojson` assets deploy untouched; enabled Pages on a public repo so free HTTPS works across devices.
+8. **Overseas territories pulled country labels into the ocean:** Natural Earth includes French Guiana inside France's multipolygon, so averaging the full bbox floated `France` in the Atlantic west of Morocco (`31.5°` off!) and shifted `USA` by `24.9°`. Fixed by computing centers from each country's **largest mainland polygon**.
+9. **Silent country hover-dwell reset:** A single shared `resetDwell()` inside `if (uiTarget) ... else { resetDwell(); }` wiped `dwellCountryId` every frame while pointing at a country. Splitting UI vs country dwell state fixed hover-dwell on small countries immediately.
+10. **Brisk thumb-index taps eaten by `minPinchMs`:** Combining `confirmFrames = 2` (66ms) with `minPinchMs = 80` dropped fast human taps. Dropping `minPinchMs` to `0`, keeping the cursor on index tip during taps, and lerping globe targets at 60fps (`camTarget`) made pinch-tap & turning dramatically smoother.
+11. **Phantom edge hands & background globe drift:** Added `confirmFrames`, edge-margin checks for 2-hand zoom, smoothed `zoomGap`, and `lockGlobe` whenever hovering anywhere inside `#panel` or HUD docks.
+12. **Cross-country phrase & subregion-as-capital leaks:** Falling back to continent phrases put Japanese/Hindi/Mandarin/Thai on Sri Lanka, Myanmar, Afghanistan, Pakistan, Iran, and Saudi Arabia, and falling back to `subregion` printed `"Southern..."` as capitals. Fixed by backfilling all 176 real capitals, deleting the continent phrase fallback for countries, and adding strict QE assertions.
 
 ## Principles for next phases
 

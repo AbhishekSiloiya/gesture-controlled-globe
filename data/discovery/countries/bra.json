@@ -1,0 +1,65 @@
+{
+  "iso": "BRA",
+  "name": "Brazil",
+  "regionId": "south-america",
+  "title": "Samba, açaí & pink dolphins",
+  "heroBadge": "Home of the mighty Amazon rainforest",
+  "climate": {
+    "tempRange": [18, 36],
+    "sunPct": 76,
+    "rainPct": 82,
+    "seasonLabel": "Warm tropical sunshine & afternoon rainforest showers"
+  },
+  "facts": [
+    {
+      "id": "bra-language",
+      "topic": "Language",
+      "placeName": "Brasília, Brazil",
+      "coordinates": [-47.88, -15.79],
+      "text": "Unlike most of South America, Brazil speaks Portuguese! Say a big cheerful Olá when meeting new friends.",
+      "sourceLabel": "Britannica — Brazil",
+      "sourceUrl": "https://www.britannica.com/place/Brazil/Languages",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "bra-culture",
+      "topic": "Culture",
+      "placeName": "Rio de Janeiro, Brazil",
+      "coordinates": [-43.17, -22.91],
+      "text": "Brazil bursts with rhythm during Carnival, when samba drummers, dancers and towering floats fill the streets in dazzling colours.",
+      "sourceLabel": "Britannica — Carnival",
+      "sourceUrl": "https://www.britannica.com/topic/Carnival-Brazil",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "bra-food",
+      "topic": "Food",
+      "placeName": "Minas Gerais, Brazil",
+      "coordinates": [-43.94, -19.92],
+      "text": "Warm, chewy pão de queijo (cheese bread puffs) and frosty purple açaí bowls topped with banana are favourite Brazilian treats!",
+      "sourceLabel": "National Geographic — Food",
+      "sourceUrl": "https://www.nationalgeographic.com/travel/article/brazil-food-guide",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "bra-wildlife",
+      "topic": "Wildlife",
+      "placeName": "Manaus, Amazon River",
+      "coordinates": [-60.02, -3.12],
+      "text": "Playful pink Amazon river dolphins glide between flooded treetops while colourful toucans chatter in the emerald canopy above.",
+      "sourceLabel": "WWF — Amazon River Dolphin",
+      "sourceUrl": "https://www.worldwildlife.org/species/amazon-river-dolphin",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "bra-climate",
+      "topic": "Climate",
+      "placeName": "Amazon Basin, Brazil",
+      "coordinates": [-62.00, -4.00],
+      "text": "Most of Brazil stays warm year-round — the Amazon creates its own rain clouds, keeping the rainforest lush and green!",
+      "sourceLabel": "NASA Earth Observatory",
+      "sourceUrl": "https://earthobservatory.nasa.gov/world-of-change/Deforestation",
+      "reviewedOn": "2026-12-21"
+    }
+  ]
+}

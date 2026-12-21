@@ -1,0 +1,68 @@
+{
+  "iso": "IND",
+  "name": "India",
+  "regionId": "asia",
+  "title": "Colours, spices & tigers",
+  "heroBadge": "Land of festivals & 22 official languages",
+  "climate": {
+    "tempRange": [10, 42],
+    "sunPct": 78,
+    "rainPct": 74,
+    "seasonLabel": "Hot summers, monsoon rains & cool winters"
+  },
+  "facts": [
+    {
+      "id": "ind-language",
+      "topic": "Language",
+      "placeName": "New Delhi, India",
+      "coordinates": [77.21, 28.61],
+      "text": "India speaks hundreds of languages — Hindi and English are widely used, and namaste is a warm greeting with palms together.",
+      "sourceLabel": "Britannica — India",
+      "sourceUrl": "https://www.britannica.com/place/India/Languages",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "ind-culture",
+      "topic": "Culture",
+      "placeName": "Jaipur, India",
+      "coordinates": [75.79, 26.91],
+      "text": "During Diwali, the festival of lights, families light glowing clay lamps called diyas and create colourful rangoli patterns at the doorway.",
+      "image": "assets/discovery/countries/ind/culture.jpg",
+      "sourceLabel": "National Geographic Kids",
+      "sourceUrl": "https://kids.nationalgeographic.com/pages/article/diwali",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "ind-food",
+      "topic": "Food",
+      "placeName": "Bengaluru, India",
+      "coordinates": [77.59, 12.97],
+      "text": "A crispy golden masala dosa is a South Indian favourite — a giant rice crepe folded around spiced potatoes with coconut chutney.",
+      "image": "assets/discovery/countries/ind/food.jpg",
+      "sourceLabel": "Britannica — Indian cuisine",
+      "sourceUrl": "https://www.britannica.com/place/India/Daily-life-and-social-customs",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "ind-wildlife",
+      "topic": "Wildlife",
+      "placeName": "Ranthambore, India",
+      "coordinates": [76.50, 26.02],
+      "text": "India is home to most of the world's wild Bengal tigers — every tiger has its own unique stripe pattern, just like a fingerprint!",
+      "image": "assets/discovery/countries/ind/wildlife.jpg",
+      "sourceLabel": "WWF — Bengal Tiger",
+      "sourceUrl": "https://www.worldwildlife.org/species/bengal-tiger",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "ind-climate",
+      "topic": "Climate",
+      "placeName": "Cherrapunji, India",
+      "coordinates": [91.73, 25.27],
+      "text": "Monsoon winds sweep across India each summer bringing lush rain, while the towering Himalayas stay crowned in snow all year.",
+      "sourceLabel": "National Geographic — Monsoon",
+      "sourceUrl": "https://education.nationalgeographic.org/resource/monsoon/",
+      "reviewedOn": "2026-12-21"
+    }
+  ]
+}

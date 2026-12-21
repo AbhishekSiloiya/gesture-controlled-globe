@@ -1,5 +1,7 @@
 import { latLonToScreen, TAU } from './projection.mjs';
 
+const clampLabel = (v, min, max) => Math.min(max, Math.max(min, v));
+
 const connections = [
   [0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12],
   [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17],
@@ -41,10 +43,10 @@ void main() {
   float r = sqrt(max(r2, 0.0));
 
   // Soft outer atmospheric halo beyond the limb.
-  if (r > 1.0) {
-    float glow = exp(-max(0.0, r - 1.0) * 12.0) * 0.55;
-    vec3 haloColor = vec3(0.30, 0.68, 1.0) * glow;
-    gl_FragColor = vec4(haloColor, glow);
+  float haloGlow = exp(-max(0.0, r - 1.0) * 11.5) * 0.58;
+  vec3 haloColor = vec3(0.30, 0.68, 1.0) * haloGlow;
+  if (r >= 1.0) {
+    gl_FragColor = vec4(haloColor, haloGlow);
     return;
   }
 
@@ -87,13 +89,14 @@ void main() {
     }
   }
 
-  // Atmospheric Fresnel limb glow.
+  // Atmospheric Fresnel limb glow blending seamlessly into the outer halo (zero dark seam!).
   float rim = pow(1.0 - z, 3.0) * (0.45 + 0.55 * ndl);
-  color += vec3(0.24, 0.64, 1.0) * rim * 0.92;
+  color += vec3(0.26, 0.66, 1.0) * rim * 0.95;
 
-  // Anti-aliased outer sphere edge.
-  float edge = 1.0 - smoothstep(1.0 - 2.2 / max(10.0, u_radius), 1.0, r);
-  gl_FragColor = vec4(color * edge, edge);
+  float edge = 1.0 - smoothstep(1.0 - 2.6 / max(10.0, u_radius), 1.0, r);
+  vec3 outColor = mix(haloColor, color, edge);
+  float outAlpha = mix(haloGlow, 1.0, edge);
+  gl_FragColor = vec4(outColor, outAlpha);
 }
 `;
 
@@ -380,11 +383,76 @@ export class GlobeRenderer {
         }
       }
     }
-    context.strokeStyle = strokeStyle;
-    context.lineWidth = lineWidth * ratio;
     context.lineJoin = 'round';
     context.lineCap = 'round';
+    // Soft glowing bloom pass underneath the razor-sharp vector border.
+    context.save();
+    context.strokeStyle = strokeStyle;
+    context.globalAlpha = 0.36;
+    context.lineWidth = (lineWidth * 3.4) * ratio;
     context.stroke();
+    context.restore();
+    context.strokeStyle = strokeStyle;
+    context.lineWidth = lineWidth * ratio;
+    context.stroke();
+    context.restore();
+  }
+
+  /** Draws collision-free country labels when zoomed in. */
+  drawDynamicCountryLabels(width, height, state, ratio, alpha, selectedId) {
+    if (!this.geojson?.features || alpha <= 0.04) return;
+    const { context } = this;
+    const cx = state.x * width;
+    const cy = state.y * height;
+    const radius = state.diameter * height * 0.5;
+
+    context.save();
+    context.beginPath();
+    context.arc(cx, cy, radius * 0.96, 0, TAU);
+    context.clip();
+
+    const fontPx = Math.round(clampLabel(10.5 + (state.diameter - 0.9) * 2.2, 10.5, 13.5) * ratio);
+    context.font = `600 ${fontPx}px system-ui, -apple-system, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+
+    // Prioritize larger countries first so major names win collision checks cleanly.
+    const candidates = this.geojson.features
+      .filter((f) => f.properties?.center && f.properties?.regionId !== 'antarctica')
+      .map((f) => f.properties)
+      .sort((a, b) => (b.population || 0) - (a.population || 0));
+
+    const placed = [];
+    const padX = 8 * ratio;
+    const padY = 6 * ratio;
+
+    for (const country of candidates) {
+      const [lon, lat] = country.center;
+      const pt = latLonToScreen(lat, lon, width, height, state);
+      if (!pt.visible || pt.z < 0.24) continue;
+
+      const textW = context.measureText(country.name).width;
+      const box = {
+        x1: pt.x - textW / 2 - padX,
+        x2: pt.x + textW / 2 + padX,
+        y1: pt.y - fontPx * 0.65 - padY,
+        y2: pt.y + fontPx * 0.65 + padY,
+      };
+      if (placed.some((b) => !(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2))) {
+        continue;
+      }
+      placed.push(box);
+
+      const isSelected = country.id === selectedId;
+      context.globalAlpha = isSelected ? 1 : alpha * Math.min(1, (pt.z - 0.22) * 2.4);
+      context.strokeStyle = 'rgba(5, 10, 22, 0.88)';
+      context.lineWidth = 3.2 * ratio;
+      context.strokeText(country.name, pt.x, pt.y);
+      context.fillStyle = isSelected ? '#9ff2cb' : 'rgba(238, 245, 255, 0.94)';
+      context.fillText(country.name, pt.x, pt.y);
+
+      if (placed.length >= 28) break;
+    }
     context.restore();
   }
 
@@ -495,21 +563,29 @@ export class GlobeRenderer {
         this.drawFeatureVectorOutline(col, selectedRegionId, width, height, state, ratio, 'rgba(159, 242, 203, 0.96)', 2.4);
       }
 
-      // Subtle continent labels (e.g., Antarctica).
+      // Smooth cross-fade between continent labels (zoomed out) and collision-free country labels (zoomed in).
+      const countryAlpha = Math.min(1, Math.max(0, (state.diameter - 0.90) / 0.28));
+      const continentAlpha = 1 - countryAlpha * 0.72;
+
       context.save();
-      context.font = `600 ${Math.round(12.5 * ratio)}px system-ui, sans-serif`;
+      context.font = `600 ${Math.round(12.5 * ratio)}px system-ui, -apple-system, sans-serif`;
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       for (const label of labels) {
         const pt = latLonToScreen(label.lat, label.lon, width, height, state);
-        if (!pt.visible) continue;
-        context.fillStyle = 'rgba(232, 240, 255, 0.9)';
+        if (!pt.visible || pt.z < 0.22) continue;
+        context.globalAlpha = label.always ? 0.92 : continentAlpha * 0.88;
+        context.fillStyle = 'rgba(232, 240, 255, 0.95)';
         context.strokeStyle = 'rgba(8, 14, 28, 0.88)';
         context.lineWidth = 3.2 * ratio;
         context.strokeText(label.text, pt.x, pt.y);
         context.fillText(label.text, pt.x, pt.y);
       }
       context.restore();
+
+      if (countryAlpha > 0.04) {
+        this.drawDynamicCountryLabels(width, height, state, ratio, countryAlpha, selectedIsRegion ? null : selectedRegionId);
+      }
 
       // Place markers for the selected region.
       for (const marker of markers) {

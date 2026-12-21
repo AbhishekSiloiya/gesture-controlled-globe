@@ -1,0 +1,70 @@
+{
+  "id": "north-america",
+  "name": "North America",
+  "title": "Wings across a continent",
+  "hook": "Where do millions of monarch butterflies fly when winter arrives?",
+  "status": "ready",
+  "viewpoint": {
+    "lat": 40,
+    "lon": -98
+  },
+  "reveal": {
+    "prompt": "Find central Mexico where monarchs gather for winter, then head north to Hudson Bay for polar bears.",
+    "targets": [
+      { "factId": "na-wildlife", "label": "Find Michoacán (Monarchs)" },
+      { "factId": "na-climate", "label": "Find Churchill, Canada" }
+    ]
+  },
+  "facts": [
+    {
+      "id": "na-language",
+      "topic": "Language",
+      "placeName": "Mexico City, Mexico",
+      "coordinates": [-99.13, 19.43],
+      "text": "Many English words like chocolate, tomato and coyote originally came from Nahuatl, spoken in Mexico.",
+      "sourceLabel": "Smithsonian Magazine",
+      "sourceUrl": "https://www.smithsonianmag.com/smart-news/nahuatl-words-used-every-day-english-180970237/",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "na-culture",
+      "topic": "Culture",
+      "placeName": "Oaxaca, Mexico",
+      "coordinates": [-96.73, 17.07],
+      "text": "Families celebrate Día de los Muertos each autumn with marigolds, music and stories honouring loved ones.",
+      "sourceLabel": "UNESCO — Day of the Dead",
+      "sourceUrl": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "na-food",
+      "topic": "Food",
+      "placeName": "Québec, Canada",
+      "coordinates": [-71.21, 46.81],
+      "text": "In early spring, sugar maples are tapped to boil sweet sap into golden maple syrup — a Canadian classic.",
+      "sourceLabel": "Britannica — Maple syrup",
+      "sourceUrl": "https://www.britannica.com/topic/maple-syrup",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "na-wildlife",
+      "topic": "Wildlife",
+      "placeName": "Michoacán, Mexico",
+      "coordinates": [-100.29, 19.60],
+      "text": "Monarch butterflies fly up to 4,000 kilometres south to spend winter clustered in Mexico's high oyamel forests.",
+      "sourceLabel": "UNESCO Monarch Biosphere",
+      "sourceUrl": "https://whc.unesco.org/en/list/1290/",
+      "reviewedOn": "2026-12-20"
+    },
+    {
+      "id": "na-climate",
+      "topic": "Climate",
+      "placeName": "Churchill, Canada",
+      "coordinates": [-94.17, 58.77],
+      "text": "North America spans snowy subarctic coasts around Hudson Bay all the way down to warm tropical rainforests.",
+      "sourceLabel": "NOAA Climate.gov",
+      "sourceUrl": "https://www.climate.gov/",
+      "reviewedOn": "2026-12-20"
+    }
+  ]
+}

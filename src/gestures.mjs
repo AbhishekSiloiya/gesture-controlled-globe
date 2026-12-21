@@ -129,9 +129,17 @@ export class GlobeController {
 export class AirExploreController {
   constructor(config = settings) {
     this.config = config;
-    this.dragThreshold = 0.036;
+    this.dragThreshold = 0.058;
     this.pointSmoothing = 0.22;
-    this.dragSmoothing = 0.34;
+    this.dragSmoothing = 0.28;
+    this.deadzone = 0.003;
+    this.zoomSmoothing = 0.28;
+    this.zoomDeadzone = 0.003;
+    this.doublePinchMs = 750;
+    this.confirmFrames = 2; // filters 1-frame blips without swallowing brisk taps
+    this.minPinchMs = 0;    // 2 confirmed frames already guarantee a real tap
+    this.maxPinchMs = 1200; // generous window for deliberate kid taps
+    this.tapPinchTolerance = 0.06; // slightly more forgiving thumb-index touch at TV distance
     this.reset();
   }
 
@@ -142,69 +150,103 @@ export class AirExploreController {
   reset() {
     this.cursor = { visible: false, x: 0.5, y: 0.5, pinching: false };
     this.pinchingIds = new Set();
+    this.pinchStreak = new Map();
     this.isPinching = false;
+    this.pinchStartedAt = 0;
+    this.grabHandId = null;
     this.grabStart = null;
     this.lastCursor = null;
+    this.smoothedZoomGap = null;
     this.lastZoomGap = null;
+    this.lastSelectTime = 0;
+    this.lastSelectPos = null;
     this.dragging = false;
     this.wasZooming = false;
     this.activeHandId = null;
   }
 
-  step({ width, height, hands }) {
+  step({ width, height, hands, timestampMs = Date.now() }, { lockGlobe = false } = {}) {
     const aspect = width / height;
     const c = this.config;
 
-    // Detect pinches on ALL visible hands so both pinch rings are always visible.
-    const pinches = (hands || []).flatMap(({ id, landmarks: p }) => {
+    // Raw pinch detection per hand with hysteresis + gentle TV-distance tolerance.
+    const rawPinches = (hands || []).flatMap(({ id, landmarks: p }) => {
       const palm = Math.max(c.palmFloor, length(p[0], p[9], aspect));
-      const threshold = this.pinchingIds.has(id) ? c.pinchExit : c.pinchEnter;
+      const enter = Math.min(0.48, c.pinchEnter + this.tapPinchTolerance);
+      const exit = Math.min(0.62, c.pinchExit + this.tapPinchTolerance);
+      const threshold = this.pinchingIds.has(id) ? exit : enter;
       return length(p[4], p[8], aspect) / palm < threshold
         ? [{ id, ...middle(p[4], p[8]) }]
         : [];
     });
-    this.pinchingIds = new Set(pinches.map(({ id }) => id));
+
+    const rawIds = new Set(rawPinches.map(({ id }) => id));
+    const confirmedPinches = [];
+    for (const p of rawPinches) {
+      const streak = (this.pinchStreak.get(p.id) ?? 0) + 1;
+      this.pinchStreak.set(p.id, streak);
+      if (this.pinchingIds.has(p.id) || streak >= this.confirmFrames) {
+        confirmedPinches.push(p);
+      }
+    }
+    for (const id of [...this.pinchStreak.keys()]) {
+      if (!rawIds.has(id)) this.pinchStreak.delete(id);
+    }
+    this.pinchingIds = new Set(confirmedPinches.map(({ id }) => id));
 
     if (!hands || hands.length === 0) {
-      // Hand lost — cancel grab cleanly without firing select.
       this.cursor.visible = false;
       this.cursor.pinching = false;
       this.isPinching = false;
+      this.pinchStartedAt = 0;
+      this.grabHandId = null;
       this.grabStart = null;
       this.lastCursor = null;
+      this.smoothedZoomGap = null;
       this.lastZoomGap = null;
       this.dragging = false;
       this.wasZooming = false;
       this.activeHandId = null;
-      return { cursor: { ...this.cursor }, rotate: null, zoomDelta: 0, select: null, pinches: [], mode: 'idle' };
+      return { cursor: { ...this.cursor }, rotate: null, zoomDelta: 0, select: null, doubleSelect: false, pinches: [], mode: 'idle' };
     }
 
-    // Two-hand pinch -> smooth zoom in/out!
-    if (pinches.length === 2) {
-      const gap = length(pinches[0], pinches[1], aspect);
-      const zoomDelta = this.lastZoomGap === null ? 0 : gap - this.lastZoomGap;
-      this.lastZoomGap = gap;
+    // Two-hand pinch -> smooth zoom ONLY when BOTH hands are clearly inside the frame (not edge noise!).
+    const inBounds = (pt) => pt.x > 0.05 && pt.x < 0.95 && pt.y > 0.05 && pt.y < 0.95;
+    if (confirmedPinches.length === 2 && !lockGlobe && inBounds(confirmedPinches[0]) && inBounds(confirmedPinches[1])) {
+      const rawGap = length(confirmedPinches[0], confirmedPinches[1], aspect);
+      if (this.smoothedZoomGap === null) {
+        this.smoothedZoomGap = rawGap;
+        this.lastZoomGap = rawGap;
+      } else {
+        this.smoothedZoomGap += this.zoomSmoothing * (rawGap - this.smoothedZoomGap);
+      }
+      const rawDelta = this.smoothedZoomGap - this.lastZoomGap;
+      const zoomDelta = Math.abs(rawDelta) >= this.zoomDeadzone ? rawDelta : 0;
+      if (zoomDelta !== 0) this.lastZoomGap = this.smoothedZoomGap;
       this.isPinching = false;
+      this.grabHandId = null;
       this.grabStart = null;
       this.lastCursor = null;
       this.dragging = false;
       this.wasZooming = true;
-      const center = middle(pinches[0], pinches[1]);
+      const center = middle(confirmedPinches[0], confirmedPinches[1]);
       this.cursor = { visible: true, x: center.x, y: center.y, pinching: true };
-      return { cursor: { ...this.cursor }, rotate: null, zoomDelta, select: null, pinches, mode: 'zooming' };
+      return { cursor: { ...this.cursor }, rotate: null, zoomDelta, select: null, doubleSelect: false, pinches: confirmedPinches, mode: 'zooming' };
     }
 
+    this.smoothedZoomGap = null;
     this.lastZoomGap = null;
 
-    // Prefer the hand that is currently pinching, otherwise keep tracking the active hand.
-    const hand = (pinches[0] && hands.find((h) => h.id === pinches[0].id))
+    // Prefer the hand currently holding a confirmed pinch, else keep tracking the active hand.
+    const hand = (confirmedPinches[0] && hands.find((h) => h.id === confirmedPinches[0].id))
       ?? hands.find((h) => h.id === this.activeHandId)
       ?? hands[0];
     this.activeHandId = hand.id;
 
     const nowPinching = this.pinchingIds.has(hand.id);
-    const activePinch = pinches.find((p) => p.id === hand.id);
-    const rawPoint = nowPinching && activePinch
+    const activePinch = confirmedPinches.find((p) => p.id === hand.id);
+    // Keep cursor anchored smoothly on index tip during a tap so it never dips toward the thumb!
+    const rawPoint = nowPinching && activePinch && this.dragging
       ? { x: activePinch.x, y: activePinch.y }
       : { x: hand.landmarks[8].x, y: hand.landmarks[8].y };
 
@@ -213,36 +255,41 @@ export class AirExploreController {
       this.cursor.x = rawPoint.x;
       this.cursor.y = rawPoint.y;
     } else {
-      this.cursor.x += alpha * (rawPoint.x - this.cursor.x);
-      this.cursor.y += alpha * (rawPoint.y - this.cursor.y);
+      const delta = length(rawPoint, this.cursor, aspect);
+      if (delta >= this.deadzone) {
+        this.cursor.x += alpha * (rawPoint.x - this.cursor.x);
+        this.cursor.y += alpha * (rawPoint.y - this.cursor.y);
+      }
     }
     this.cursor.visible = true;
     this.cursor.pinching = nowPinching;
 
-    // Don't accidentally trigger a select right after releasing a two-hand zoom.
+    // Don't accidentally fire select right after releasing a two-hand zoom.
     if (this.wasZooming) {
       this.wasZooming = nowPinching;
       this.isPinching = nowPinching;
-      return { cursor: { ...this.cursor }, rotate: null, zoomDelta: 0, select: null, pinches, mode: 'pointing' };
+      return { cursor: { ...this.cursor }, rotate: null, zoomDelta: 0, select: null, doubleSelect: false, pinches: confirmedPinches, mode: 'pointing' };
     }
 
     let rotate = null;
     let select = null;
+    let doubleSelect = false;
     let mode = 'pointing';
 
     if (nowPinching && !this.isPinching) {
+      this.grabHandId = hand.id;
+      this.pinchStartedAt = timestampMs;
       this.grabStart = { x: this.cursor.x, y: this.cursor.y };
       this.lastCursor = { x: this.cursor.x, y: this.cursor.y };
       this.dragging = false;
       mode = 'grabbing';
-    } else if (nowPinching && this.isPinching && this.grabStart) {
+    } else if (nowPinching && this.isPinching && this.grabStart && this.grabHandId === hand.id) {
       const moved = length(this.cursor, this.grabStart, aspect);
-      if (!this.dragging && moved >= this.dragThreshold) {
+      if (!lockGlobe && !this.dragging && moved >= this.dragThreshold) {
         this.dragging = true;
-        // Re-anchor lastCursor on drag engage so there is zero initial jump.
         this.lastCursor = { x: this.cursor.x, y: this.cursor.y };
       }
-      if (this.dragging && this.lastCursor) {
+      if (!lockGlobe && this.dragging && this.lastCursor) {
         rotate = {
           dx: this.cursor.x - this.lastCursor.x,
           dy: this.cursor.y - this.lastCursor.y,
@@ -253,9 +300,24 @@ export class AirExploreController {
       }
       this.lastCursor = { x: this.cursor.x, y: this.cursor.y };
     } else if (!nowPinching && this.isPinching) {
-      if (!this.dragging) {
-        select = { x: this.cursor.x, y: this.cursor.y };
+      const heldMs = timestampMs - this.pinchStartedAt;
+      if (!this.dragging && this.grabStart && heldMs >= this.minPinchMs && heldMs <= this.maxPinchMs) {
+        select = { x: this.grabStart.x, y: this.grabStart.y };
+        if (
+          this.lastSelectPos &&
+          timestampMs - this.lastSelectTime <= this.doublePinchMs &&
+          length(select, this.lastSelectPos, aspect) <= 0.08
+        ) {
+          doubleSelect = true;
+          this.lastSelectTime = 0;
+          this.lastSelectPos = null;
+        } else {
+          this.lastSelectTime = timestampMs;
+          this.lastSelectPos = { ...select };
+        }
       }
+      this.grabHandId = null;
+      this.pinchStartedAt = 0;
       this.grabStart = null;
       this.lastCursor = null;
       this.dragging = false;
@@ -263,6 +325,6 @@ export class AirExploreController {
     }
 
     this.isPinching = nowPinching;
-    return { cursor: { ...this.cursor }, rotate, zoomDelta: 0, select, pinches, mode };
+    return { cursor: { ...this.cursor }, rotate, zoomDelta: 0, select, doubleSelect, pinches: confirmedPinches, mode };
   }
 }

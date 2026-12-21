@@ -1,0 +1,102 @@
+{
+  "version": "1.1.0",
+  "topics": {
+    "Language": { "icon": "assets/discovery/topics/language.svg", "color": "#5be0ff", "emoji": "🗣️" },
+    "Culture":  { "icon": "assets/discovery/topics/culture.svg",  "color": "#ff9e5e", "emoji": "🎭" },
+    "Food":     { "icon": "assets/discovery/topics/food.svg",     "color": "#ffd166", "emoji": "🍽️" },
+    "Wildlife": { "icon": "assets/discovery/topics/wildlife.svg", "color": "#9ff2cb", "emoji": "🐾" },
+    "Climate":  { "icon": "assets/discovery/topics/climate.svg",  "color": "#a78bfa", "emoji": "☀️" }
+  },
+  "regions": {
+    "oceania": {
+      "image": "assets/discovery/regions/oceania.jpg",
+      "accent": "#38bdf8",
+      "tempRange": [18, 34],
+      "seasonLabel": "Wet & Dry / Mild Winters",
+      "sunPct": 82,
+      "rainPct": 48,
+      "funBadge": "Home to the Great Barrier Reef",
+      "phrases": [
+        ["Kia ora", "Hello / Thank you (Māori)"],
+        ["G’day!", "Hello (Australia)"],
+        ["Bula!", "Hello (Fiji)"],
+        ["Haere rā", "Farewell (Māori)"]
+      ]
+    },
+    "africa": {
+      "image": "assets/discovery/regions/africa.jpg",
+      "accent": "#fbbf24",
+      "tempRange": [16, 42],
+      "seasonLabel": "Warm Savannah & Desert Nights",
+      "sunPct": 90,
+      "rainPct": 35,
+      "funBadge": "Over 2,000 living languages",
+      "phrases": [
+        ["Jambo", "Hello (Kiswahili)"],
+        ["Asante sana", "Thank you (Kiswahili)"],
+        ["Sawubona", "Hello (Zulu)"],
+        ["Salam", "Peace / Hello"]
+      ]
+    },
+    "asia": {
+      "image": "assets/discovery/regions/asia.jpg",
+      "accent": "#fb7185",
+      "tempRange": [-4, 38],
+      "seasonLabel": "Monsoon Rains & Mountain Snow",
+      "sunPct": 70,
+      "rainPct": 78,
+      "funBadge": "Earth’s tallest peaks & largest continent",
+      "phrases": [
+        ["Namaste", "Hello (Hindi)"],
+        ["Konnichiwa", "Hello (Japanese)"],
+        ["Nǐ hǎo", "Hello (Mandarin)"],
+        ["Sawatdee", "Hello (Thai)"]
+      ]
+    },
+    "europe": {
+      "image": "assets/discovery/regions/europe.jpg",
+      "accent": "#a78bfa",
+      "tempRange": [-8, 30],
+      "seasonLabel": "Four Seasons & Arctic Auroras",
+      "sunPct": 58,
+      "rainPct": 54,
+      "funBadge": "44 countries with vibrant traditions",
+      "phrases": [
+        ["Bonjour", "Hello (French)"],
+        ["Ciao", "Hello (Italian)"],
+        ["Hei", "Hello (Norwegian)"],
+        ["Danke", "Thank you (German)"]
+      ]
+    },
+    "north-america": {
+      "image": "assets/discovery/regions/north-america.jpg",
+      "accent": "#fb923c",
+      "tempRange": [-18, 35],
+      "seasonLabel": "Arctic Coasts to Tropical Forests",
+      "sunPct": 68,
+      "rainPct": 52,
+      "funBadge": "4,000 km butterfly migration",
+      "phrases": [
+        ["Hola", "Hello (Spanish)"],
+        ["Bonjour", "Hello (French Canada)"],
+        ["Gracias", "Thank you (Spanish)"],
+        ["Pura vida", "Pure life (Costa Rica)"]
+      ]
+    },
+    "south-america": {
+      "image": "assets/discovery/regions/south-america.jpg",
+      "accent": "#4ade80",
+      "tempRange": [8, 36],
+      "seasonLabel": "Rainy Amazon & Driest Desert",
+      "sunPct": 74,
+      "rainPct": 86,
+      "funBadge": "Largest tropical rainforest on Earth",
+      "phrases": [
+        ["Olá", "Hello (Portuguese)"],
+        ["Hola", "Hello (Spanish)"],
+        ["Allillanchu", "How are you? (Quechua)"],
+        ["Obrigado", "Thank you (Portuguese)"]
+      ]
+    }
+  }
+}

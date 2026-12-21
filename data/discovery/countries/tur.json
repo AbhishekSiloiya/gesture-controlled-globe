@@ -1,0 +1,68 @@
+{
+  "iso": "TUR",
+  "name": "Turkey",
+  "regionId": "asia",
+  "title": "Balloons, simit & fluffy cats",
+  "heroBadge": "Where Europe meets Asia across the sea",
+  "climate": {
+    "tempRange": [2, 34],
+    "sunPct": 82,
+    "rainPct": 38,
+    "seasonLabel": "Sunny Mediterranean coasts & snowy central peaks"
+  },
+  "facts": [
+    {
+      "id": "tur-language",
+      "topic": "Language",
+      "placeName": "Ankara, Turkey",
+      "coordinates": [32.86, 39.93],
+      "text": "Turkish uses clever letters like ş, ç, ğ and ı — every letter always keeps its sound, making it fun to read aloud!",
+      "sourceLabel": "Britannica — Turkish",
+      "sourceUrl": "https://www.britannica.com/topic/Turkish-language",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "tur-culture",
+      "topic": "Culture",
+      "placeName": "Cappadocia, Turkey",
+      "coordinates": [34.83, 38.64],
+      "text": "At sunrise in Cappadocia, dozens of colourful hot-air balloons float gently over fairy-chimney rock valleys carved by wind and rain.",
+      "image": "assets/discovery/countries/tur/culture.jpg",
+      "sourceLabel": "GoTürkiye — Cappadocia",
+      "sourceUrl": "https://goturkiye.com/cappadocia",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "tur-food",
+      "topic": "Food",
+      "placeName": "Istanbul, Turkey",
+      "coordinates": [28.98, 41.01],
+      "text": "Crispy sesame-covered simit bread rings are a classic Turkish street snack enjoyed for breakfast alongside sweet honeyed baklava.",
+      "image": "assets/discovery/countries/tur/food.jpg",
+      "sourceLabel": "UNESCO — Turkish Coffee & Culture",
+      "sourceUrl": "https://ich.unesco.org/en/RL/turkish-coffee-culture-and-tradition-00645",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "tur-wildlife",
+      "topic": "Wildlife",
+      "placeName": "Lake Van, Turkey",
+      "coordinates": [43.38, 38.50],
+      "text": "The rare snowy-white Turkish Van cat loves swimming in Lake Van and often has one bright blue eye and one amber eye!",
+      "image": "assets/discovery/countries/tur/wildlife.jpg",
+      "sourceLabel": "Britannica — Turkish Van",
+      "sourceUrl": "https://www.britannica.com/animal/Turkish-Van",
+      "reviewedOn": "2026-12-21"
+    },
+    {
+      "id": "tur-climate",
+      "topic": "Climate",
+      "placeName": "Antalya, Turkey",
+      "coordinates": [30.71, 36.89],
+      "text": "Turkey's southern coast glows with warm sunny summers, while the central highlands enjoy crisp snowy winters.",
+      "sourceLabel": "Turkish State Meteorological Service",
+      "sourceUrl": "https://www.mgm.gov.tr/eng/forecast-cities.aspx",
+      "reviewedOn": "2026-12-21"
+    }
+  ]
+}
