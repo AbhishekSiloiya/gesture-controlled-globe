@@ -7,6 +7,8 @@ import {
   HandCalibrator,
 } from '../src/calibration.mjs';
 import { isMobileDevice, recommendedVideoConstraints } from '../src/camera.mjs';
+import { createOneEuroFilter, inlinePacer, nextQualityGrade, renderQuality } from '../src/perf.mjs';
+import { applyPinchSensitivity, DEFAULT_USER_SETTINGS, mapReachPoint, normalizeUserSettings } from '../src/settings.mjs';
 import { AirExploreController, GlobeController, TabletCameraController } from '../src/gestures.mjs';
 import {
   latLonToScreen,
@@ -582,7 +584,66 @@ test('mobile/tablet camera helpers select lightweight constraints and detect dev
   const desktop = recommendedVideoConstraints(false);
   assert.equal(mobile.width.ideal, 640);
   assert.equal(mobile.height.ideal, 480);
-  assert.equal(mobile.frameRate.max, 30);
+  assert.equal(mobile.frameRate.ideal, 60);
   assert.equal(desktop.width.ideal, 1280);
   assert.equal(desktop.height.ideal, 720);
+});
+
+test('AR-Games-style perf helpers cap pixels, pace inference, and smooth with One-Euro filter', () => {
+  // Pixel cap on large 2x tablets keeps total shader work lean
+  const tablet = renderQuality(true, 1, 1366, 1024, 2);
+  assert.equal(tablet.lean, true);
+  assert.ok(1366 * 1024 * tablet.ratio ** 2 <= 921_601);
+  const low = renderQuality(true, 2, 1366, 1024, 2);
+  assert.ok(low.ratio < tablet.ratio);
+  assert.ok(1366 * 1024 * low.ratio ** 2 <= 576_001);
+  const desktop = renderQuality(false, 2, 1440, 900, 2);
+  assert.equal(desktop.ratio, 2, 'desktop stays untouched');
+
+  assert.equal(nextQualityGrade(0, 2.1), 1);
+  assert.equal(nextQualityGrade(1, 4.1), 2);
+  assert.equal(nextQualityGrade(2, 100), 2);
+
+  // Half-duty inline pacer leaves 50% breathing room after slow inference
+  const pacer = inlinePacer(15);
+  assert.equal(pacer.due(0), true);
+  pacer.finish(0, 100);
+  assert.equal(pacer.due(150), false);
+  assert.equal(pacer.due(200), true);
+
+  // One-Euro filter: calm on tiny step, responsive on big sweep
+  const f = createOneEuroFilter({ minCutoff: 1.6, beta: 6.5, dCutoff: 2.5 });
+  assert.deepEqual(f.filter(0, 0, 0), { x: 0, y: 0 });
+  const big = f.filter(1, 1, 50);
+  assert.ok(big.x > 0.65 && big.y > 0.65);
+  const settled = f.filter(1, 1, 100);
+  assert.ok(settled.x > 0.9 && settled.y > 0.9);
+});
+
+test('user settings normalize, scale pinch ease, and map inner camera reach box cleanly', () => {
+  const clean = normalizeUserSettings({ rotateSensitivity: 9, zoomSensitivity: 0.1, pinchSensitivity: 1.4, reachMargin: 0.24 });
+  assert.equal(clean.rotateSensitivity, 2.5);
+  assert.equal(clean.zoomSensitivity, 0.4);
+  assert.equal(clean.pinchSensitivity, 1.4);
+  assert.equal(clean.reachMargin, 0.24);
+  assert.deepEqual(normalizeUserSettings({}), DEFAULT_USER_SETTINGS);
+
+  const easy = applyPinchSensitivity({ pinchEnter: 0.28, pinchExit: 0.42 }, 1.5);
+  const firm = applyPinchSensitivity({ pinchEnter: 0.28, pinchExit: 0.42 }, 0.7);
+  assert.ok(easy.pinchEnter > 0.28 && easy.pinchExit > 0.42);
+  assert.ok(firm.pinchEnter < 0.28 && firm.pinchExit < 0.42);
+
+  // Inner box (0.20..0.80) maps full-screen so hands never touch camera edges
+  assert.deepEqual(mapReachPoint({ x: 0.2, y: 0.2 }, 0.2, 0.2), { x: 0, y: 0 });
+  const far = mapReachPoint({ x: 0.8, y: 0.8 }, 0.2, 0.2);
+  assert.ok(far.x > 0.99 && far.y > 0.99);
+
+  // Two-hand zoom stays active near edges once engaged (does not drop abruptly)
+  const c = new AirExploreController();
+  const step = (hands, timestampMs) => c.step({ width: 1280, height: 720, hands, timestampMs });
+  step([sampleHand('left', 0.3, 0.5, 'pinch'), sampleHand('right', 0.7, 0.5, 'pinch')], 0);
+  step([sampleHand('left', 0.3, 0.5, 'pinch'), sampleHand('right', 0.7, 0.5, 'pinch')], 40);
+  const edgeZoom = step([sampleHand('left', 0.03, 0.5, 'pinch'), sampleHand('right', 0.97, 0.5, 'pinch')], 80);
+  assert.equal(edgeZoom.mode, 'zooming');
+  assert.ok(edgeZoom.zoomDelta > 0, 'engaged zoom continues smoothly near camera edge');
 });

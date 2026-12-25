@@ -11,7 +11,8 @@
   <!-- Full-viewport interactive stage -->
   <div class="stage" id="stage">
     <video id="video" muted playsinline hidden></video>
-    <canvas id="globe" role="img" aria-label="Interactive 3D Earth globe"></canvas>
+    <canvas id="globe-gl" class="globe-layer" aria-hidden="true"></canvas>
+    <canvas id="globe" class="globe-layer" role="img" aria-label="Interactive 3D Earth globe"></canvas>
   </div>
 
   <!-- Sleek minimal top HUD -->
@@ -36,6 +37,7 @@
       <button id="tablet-camera-toggle" type="button" class="hud-btn" aria-pressed="false" hidden>Tablet / TV</button>
       <button id="surprise" type="button" class="hud-btn" title="Fly to a random country (S)" aria-label="Surprise me with a random country">🎲 Surprise</button>
       <button id="sound-toggle" type="button" class="hud-btn icon-only" title="Toggle gentle sounds" aria-label="Enable sound" aria-pressed="false">♪</button>
+      <button id="btn-settings" type="button" class="hud-btn icon-only" title="Controls &amp; sensitivity settings" aria-label="Controls and sensitivity settings" aria-expanded="false">⚙</button>
       <button id="recenter" type="button" class="hud-btn" title="Reset view and close panel (R)">Reset</button>
       <div id="tablet-zoom" class="pill-group" role="group" aria-label="Globe zoom" hidden>
         <button type="button" class="hud-btn icon-only" data-zoom="out" aria-label="Zoom out">−</button>
@@ -47,6 +49,72 @@
 
   <!-- Floating live hover badge -->
   <div class="hover-pill" id="hover-readout" aria-live="polite" hidden></div>
+  <div class="perf-pill" id="perf-pill" aria-live="off" hidden></div>
+
+  <!-- Visual inner camera reach zone guide (shown while Settings is open in Camera mode) -->
+  <div class="camera-reach-box" id="camera-reach-box" hidden aria-hidden="true">
+    <span>Keep hands inside this zone</span>
+  </div>
+
+  <!-- Controls & Sensitivity Settings Sheet -->
+  <aside class="settings-sheet" id="settings-sheet" role="dialog" aria-labelledby="settings-title" hidden>
+    <div class="settings-head">
+      <h2 id="settings-title">Controls &amp; Sensitivity</h2>
+      <button id="settings-close" type="button" class="hero-close" aria-label="Close settings">Done ✕</button>
+    </div>
+
+    <div class="settings-list">
+      <label class="setting-row" for="set-rotate">
+        <span class="setting-label">
+          <span>Rotate sensitivity</span>
+          <strong id="val-rotate">1.2×</strong>
+        </span>
+        <input id="set-rotate" type="range" min="0.4" max="2.5" step="0.1" value="1.2">
+        <small>Controls mouse/touch drag and hand-turning speed.</small>
+      </label>
+
+      <label class="setting-row" for="set-zoom">
+        <span class="setting-label">
+          <span>Zoom sensitivity</span>
+          <strong id="val-zoom">1.2×</strong>
+        </span>
+        <input id="set-zoom" type="range" min="0.4" max="2.5" step="0.1" value="1.2">
+        <small>Controls scroll wheel, two-hand pinch zoom, and zoom buttons.</small>
+      </label>
+
+      <label class="setting-row" for="set-pinch">
+        <span class="setting-label">
+          <span>Pinch sensitivity</span>
+          <strong id="val-pinch">1.0×</strong>
+        </span>
+        <input id="set-pinch" type="range" min="0.6" max="1.6" step="0.05" value="1.0">
+        <small>Higher makes pinching easier on tablets or farther from the TV.</small>
+      </label>
+
+      <label class="setting-row" for="set-reach">
+        <span class="setting-label">
+          <span>Camera edge reach</span>
+          <strong id="val-reach">18%</strong>
+        </span>
+        <input id="set-reach" type="range" min="0.04" max="0.30" step="0.02" value="0.18">
+        <small>Higher keeps your hands farther from frame edges to reach corners.</small>
+      </label>
+
+      <div class="setting-row setting-inline">
+        <span>Hold duration to select</span>
+        <div class="dwell-picker" role="group" aria-label="Hold duration in settings">
+          <button type="button" class="mini-btn" data-dwell="1500" aria-pressed="false">1.5s</button>
+          <button type="button" class="mini-btn active" data-dwell="2000" aria-pressed="true">2s</button>
+          <button type="button" class="mini-btn" data-dwell="3000" aria-pressed="false">3s</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-foot">
+      <span class="settings-diag" id="settings-diag">Camera idle</span>
+      <button id="settings-reset" type="button" class="chip-btn">Reset defaults</button>
+    </div>
+  </aside>
 
   <!-- Bottom-docked non-blocking hand calibration bar -->
   <div class="calibration-overlay" id="calibration-overlay" hidden>

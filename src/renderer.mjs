@@ -1,3 +1,4 @@
+import { renderQuality } from './perf.mjs';
 import { latLonToScreen, TAU } from './projection.mjs';
 
 const clampLabel = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -159,6 +160,7 @@ export class GlobeRenderer {
     this.texture = loadedTexture.imageData ?? (loadedTexture.image ? null : loadedTexture);
     this.regionMask = regionMask;
     this.isMobile = Boolean(options.isMobile);
+    this.qualityGrade = 0;
     this.geojson = null;
     this.regionGeojson = null;
     this.labelCandidates = [];
@@ -166,10 +168,26 @@ export class GlobeRenderer {
     this.lastGlKey = '';
     this.renderRatio = 1;
     this.stars = createStarfield(this.isMobile ? 70 : 160);
-    this.glCanvas = document.createElement('canvas');
+    // When a stacked <canvas id="globe-gl"> is supplied, WebGL renders directly to the compositor
+    // with ZERO glCanvas → 2D drawImage() copy (eliminates ReadPixels GPU stalls on tablets/TVs!).
+    this.externalGlCanvas = options.glCanvas ?? null;
+    this.glCanvas = this.externalGlCanvas ?? document.createElement('canvas');
     this.gl = null;
     this.initWebGL();
-    if (!this.gl) this.initFallback2D();
+    if (!this.gl) {
+      if (this.externalGlCanvas) this.externalGlCanvas.hidden = true;
+      this.initFallback2D();
+    } else if (this.externalGlCanvas) {
+      this.externalGlCanvas.hidden = false;
+    }
+  }
+
+  setQualityGrade(grade) {
+    const next = Math.max(0, Math.min(2, Math.round(grade || 0)));
+    if (next !== this.qualityGrade) {
+      this.qualityGrade = next;
+      this.lastGlKey = '';
+    }
   }
 
   setGeoJson(geojson, regionGeojson = null) {
@@ -190,10 +208,10 @@ export class GlobeRenderer {
   }
 
   getTargetRatio(interacting = false) {
-    if (this.isMobile) {
-      return interacting ? 1.0 : Math.min(1.25, window.devicePixelRatio || 1);
-    }
-    return Math.min(2, window.devicePixelRatio || 1);
+    const cw = this.canvas.clientWidth || 1280;
+    const ch = this.canvas.clientHeight || 720;
+    const effectiveGrade = this.isMobile && interacting ? Math.max(1, this.qualityGrade) : this.qualityGrade;
+    return renderQuality(this.isMobile, effectiveGrade, cw, ch, window.devicePixelRatio || 1).ratio;
   }
 
   initWebGL() {
@@ -344,7 +362,10 @@ export class GlobeRenderer {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       this.lastGlKey = glKey;
     }
-    this.context.drawImage(this.glCanvas, 0, 0, width, height);
+    // Zero-copy path: external <canvas id="globe-gl"> is already composited directly underneath!
+    if (!this.externalGlCanvas) {
+      this.context.drawImage(this.glCanvas, 0, 0, width, height);
+    }
   }
 
   drawFallback2DGlobe(width, height, state) {
@@ -571,13 +592,30 @@ export class GlobeRenderer {
     if (showStars) {
       context.save();
       context.fillStyle = '#dce8ff';
+      const cx = state.x * width;
+      const cy = state.y * height;
+      const minStarR = (this.externalGlCanvas && state.visible) ? state.diameter * height * 0.51 : 0;
+      const minStarR2 = minStarR * minStarR;
       for (const s of this.stars) {
+        const sx = s.x * width;
+        const sy = s.y * height;
+        if (minStarR2 > 0) {
+          const dx = sx - cx;
+          const dy = sy - cy;
+          if (dx * dx + dy * dy < minStarR2) continue;
+        }
         context.globalAlpha = s.alpha;
         context.beginPath();
-        context.arc(s.x * width, s.y * height, s.size * ratio, 0, TAU);
+        context.arc(sx, sy, s.size * ratio, 0, TAU);
         context.fill();
       }
       context.restore();
+    }
+
+    if (!state.visible && this.externalGlCanvas && this.gl) {
+      this.gl.clearColor(0, 0, 0, 0);
+      this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+      this.lastGlKey = '';
     }
 
     if (state.visible) {

@@ -1,6 +1,6 @@
-# Engineering & UX Learnings (v0.1.0 → v1.3.0)
+# Engineering & UX Learnings (v0.1.0 → v1.4.0)
 
-Key discoveries, bugs caught during real webcam testing, and architectural decisions from bringing **Globe Explorer** to `v1.3.0` ([https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)).
+Key discoveries, bugs caught during real webcam testing, and architectural decisions from bringing **Globe Explorer** to `v1.4.0` ([https://abhisheksiloiya.github.io/gesture-controlled-globe/](https://abhisheksiloiya.github.io/gesture-controlled-globe/)).
 
 ## What changed from the original plan
 
@@ -33,10 +33,11 @@ Key discoveries, bugs caught during real webcam testing, and architectural decis
 15. **Hair-trigger dwell resets & tiny Close icon on tablets:** A `3s` default hold felt sluggish, a `16px` anchor threshold restarted country dwell from zero on normal hand wobble, and there was no grace period for brief slips off a button/island. Fixed in `v1.2.0` with a **`2s` default (`v2` storage key)**, **`350ms` pause-and-resume grace window**, **`48px` country anchor tolerance**, micro-jitter deadzone (`0.008`), and a big **`Close ✕` pill button (`112×50px` in Tablet/TV mode)**.
 16. **Hiding a sibling inside `justify-content: space-between` shifts the other child left:** On `844×390` landscape phones, hiding `.hero-region-pill` pushed `Close ✕` over the country flag/title. Fixed with `justify-content: flex-end;` on `.hero-top-row`.
 17. **Single-sentence cards undersell large diverse countries on TVs:** One paragraph about dosa or tigers didn't capture India's scale and looked small from across a room. Adding backward-compatible `{ label, detail }` `highlights` arrays across all 885 country records + 30 regional records with bigger `1.05rem`/`0.94rem` typography transformed readability while keeping existing `fact.text` intact.
+18. **Cross-API `glCanvas → 2D` copies & un-normalized frame lerps crush tablet feel:** Benchmarking against `AR-Games` revealed why fixed `0.22` per-frame lerps felt half as responsive at 30 fps on tablets as at 60 fps on laptops, why `drawImage(glCanvas)` stalled GPU compositing, and why unpaced `numHands: 2` inference starved TV mirroring. Switching to zero-copy stacked `#globe-gl` + `#globe`, `inlinePacer()`, `requestVideoFrameCallback`, live `numHands: 1` in Tablet/TV mode, One-Euro smoothing, `dt`-normalized lerps, and a live `⚙` Settings sheet fixed the root causes while keeping zero-build deploys.
 
 ## Principles for next phases
 
 - **Keep camera interaction effortless for kids:** Prefer large floating targets, forgiving dwell rings, and calm smoothing over complex multi-finger chords.
-- **Test locally before pushing:** Run `npm test` (`26/26` passing) and verify with real webcam lighting / target viewports before tagging a release.
+- **Test locally before pushing:** Run `npm test` (`28/28` passing) and verify with real webcam lighting / target viewports before tagging a release.
 - **Stay zero-build & lightweight:** Vanilla ES modules + WebGL keep GitHub Pages deployment instant and offline-friendly.
 - **Maintain dual sync:** Every milestone updates GitHub (`main` + tag) and mirrors `README.md`, `ROADMAP.md`, and `LEARNINGS.md` to Google Drive.

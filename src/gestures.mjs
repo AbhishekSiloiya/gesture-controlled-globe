@@ -1,4 +1,6 @@
 import { settings } from '../config.mjs';
+import { createOneEuroFilter } from './perf.mjs';
+import { mapReachPoint } from './settings.mjs';
 
 const length = (a, b, aspect) => Math.hypot((a.x - b.x) * aspect, a.y - b.y);
 const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -140,11 +142,18 @@ export class AirExploreController {
     this.minPinchMs = 0;    // 2 confirmed frames already guarantee a real tap
     this.maxPinchMs = 1200; // generous window for deliberate kid taps
     this.tapPinchTolerance = 0.06; // slightly more forgiving thumb-index touch at TV distance
+    this.edgeMarginX = 0;
+    this.edgeMarginY = 0;
     this.reset();
   }
 
   setConfig(nextConfig) {
     this.config = nextConfig;
+  }
+
+  setTuning({ edgeMarginX = 0, edgeMarginY = edgeMarginX } = {}) {
+    this.edgeMarginX = clamp(edgeMarginX, 0, 0.30);
+    this.edgeMarginY = clamp(edgeMarginY, 0, 0.30);
   }
 
   reset() {
@@ -210,8 +219,10 @@ export class AirExploreController {
       return { cursor: { ...this.cursor }, rotate: null, zoomDelta: 0, select: null, doubleSelect: false, pinches: [], mode: 'idle' };
     }
 
-    // Two-hand pinch -> smooth zoom ONLY when BOTH hands are clearly inside the frame (not edge noise!).
-    const inBounds = (pt) => pt.x > 0.05 && pt.x < 0.95 && pt.y > 0.05 && pt.y < 0.95;
+    // Two-hand pinch -> smooth zoom. Require safe inner margin to START, then stay forgiving near edges
+    // so hands reaching out during a big zoom don't abruptly drop tracking!
+    const margin = this.wasZooming ? 0.01 : 0.04;
+    const inBounds = (pt) => pt.x > margin && pt.x < 1 - margin && pt.y > margin && pt.y < 1 - margin;
     if (confirmedPinches.length === 2 && !lockGlobe && inBounds(confirmedPinches[0]) && inBounds(confirmedPinches[1])) {
       const rawGap = length(confirmedPinches[0], confirmedPinches[1], aspect);
       if (this.smoothedZoomGap === null) {
@@ -246,9 +257,12 @@ export class AirExploreController {
     const nowPinching = this.pinchingIds.has(hand.id);
     const activePinch = confirmedPinches.find((p) => p.id === hand.id);
     // Keep cursor anchored smoothly on index tip during a tap so it never dips toward the thumb!
-    const rawPoint = nowPinching && activePinch && this.dragging
+    const unmappedPoint = nowPinching && activePinch && this.dragging
       ? { x: activePinch.x, y: activePinch.y }
       : { x: hand.landmarks[8].x, y: hand.landmarks[8].y };
+    const rawPoint = (this.edgeMarginX > 0 || this.edgeMarginY > 0)
+      ? mapReachPoint(unmappedPoint, this.edgeMarginX, this.edgeMarginY)
+      : unmappedPoint;
 
     const alpha = nowPinching ? this.dragSmoothing : this.pointSmoothing;
     if (!this.cursor.visible || this.wasZooming) {
@@ -331,25 +345,28 @@ export class AirExploreController {
 
 export const TABLET_TRACKING_TIMEOUT_MS = 160;
 
-// Make the viewport reachable from the middle of the camera image, where the hand stays visible.
-const tabletScreenPoint = ({ x, y }) => ({
-  x: clamp((x - 0.18) / 0.64, 0, 0.9999),
-  y: clamp((y - 0.16) / 0.68, 0, 0.9999),
-});
-
-function turnRate(offset, maxRate) {
-  const deadzone = 0.018;
-  return Math.sign(offset) * maxRate * clamp((Math.abs(offset) - deadzone) / 0.125, 0, 1);
+function turnRate(offset, maxRate, deadzone = 0.016) {
+  return Math.sign(offset) * maxRate * clamp((Math.abs(offset) - deadzone) / 0.115, 0, 1);
 }
 
 export class TabletCameraController {
   constructor(config = settings) {
     this.setConfig(config);
+    this.edgeMarginX = 0.18;
+    this.edgeMarginY = 0.16;
+    this.rotateScale = 1.0;
+    this.filter = createOneEuroFilter({ minCutoff: 1.6, beta: 6.5, dCutoff: 2.5 });
     this.reset();
   }
 
   setConfig(config) {
     this.config = config;
+  }
+
+  setTuning({ edgeMarginX = 0.18, edgeMarginY = 0.16, rotateScale = 1.0 } = {}) {
+    this.edgeMarginX = clamp(edgeMarginX, 0.04, 0.32);
+    this.edgeMarginY = clamp(edgeMarginY, 0.04, 0.32);
+    this.rotateScale = clamp(rotateScale, 0.4, 2.5);
   }
 
   reset() {
@@ -359,6 +376,7 @@ export class TabletCameraController {
     this.pinchFrames = 0;
     this.canStartPinch = false;
     this.anchor = null;
+    this.filter?.reset();
   }
 
   step({ hands, width, height, timestampMs }, canGrab) {
@@ -379,22 +397,22 @@ export class TabletCameraController {
       ? Math.min(0.62, this.config.pinchExit + 0.06)
       : Math.min(0.48, this.config.pinchEnter + 0.06);
     const pinching = length(points[4], points[8], aspect) / palmSize < threshold;
-    const target = tabletScreenPoint(points[8]);
+    const target = mapReachPoint(points[8], this.edgeMarginX, this.edgeMarginY);
     let cursor;
     if (!this.cursor) {
-      cursor = { visible: true, x: target.x, y: target.y, pinching };
+      const filtered = this.filter.filter(target.x, target.y, 0);
+      cursor = { visible: true, x: filtered.x, y: filtered.y, pinching };
     } else {
-      const dist = Math.hypot(target.x - this.cursor.x, target.y - this.cursor.y);
-      // Calm micro-jitter deadzone while hovering, snappy tracking for deliberate sweeps.
-      if (dist < 0.008) {
+      const rawDist = Math.hypot(target.x - this.cursor.x, target.y - this.cursor.y);
+      // Calm micro-jitter deadzone while hovering, adaptive One-Euro tracking for deliberate sweeps.
+      if (rawDist < 0.008) {
         cursor = { visible: true, x: this.cursor.x, y: this.cursor.y, pinching };
       } else {
-        const tau = dist < 0.06 ? 80 : 42;
-        const blend = 1 - Math.exp(-elapsed / tau);
+        const filtered = this.filter.filter(target.x, target.y, elapsed);
         cursor = {
           visible: true,
-          x: this.cursor.x + blend * (target.x - this.cursor.x),
-          y: this.cursor.y + blend * (target.y - this.cursor.y),
+          x: clamp(filtered.x, 0, 0.9999),
+          y: clamp(filtered.y, 0, 0.9999),
           pinching,
         };
       }
@@ -416,8 +434,8 @@ export class TabletCameraController {
 
     // Capture the turn until release, even if the pointing cursor moves onto an overlay.
     const turn = this.anchor && {
-      yaw: turnRate(palm.x - this.anchor.x, 2.25),
-      pitch: turnRate(palm.y - this.anchor.y, 1.30),
+      yaw: turnRate(palm.x - this.anchor.x, 2.4 * this.rotateScale),
+      pitch: turnRate(palm.y - this.anchor.y, 1.4 * this.rotateScale),
     };
     return { cursor, turn };
   }

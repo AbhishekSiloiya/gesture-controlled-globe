@@ -6,8 +6,15 @@ import {
   loadSavedCalibration,
   saveCalibration,
 } from './calibration.mjs';
-import { cameraFrame, isMobileDevice, loadHandLandmarker, recommendedVideoConstraints } from './camera.mjs';
+import { cameraFrame, isMobileDevice, loadHandLandmarker, recommendedVideoConstraints, tuneCameraExposure } from './camera.mjs';
 import { AirExploreController, TABLET_TRACKING_TIMEOUT_MS, TabletCameraController } from './gestures.mjs';
+import { cameraFrames, inlinePacer, nextQualityGrade } from './perf.mjs';
+import {
+  applyPinchSensitivity,
+  DEFAULT_USER_SETTINGS,
+  loadUserSettings,
+  saveUserSettings,
+} from './settings.mjs';
 import {
   clamp,
   MAX_PITCH,
@@ -29,12 +36,28 @@ const REGION_IDS = ['africa', 'asia', 'europe', 'north-america', 'south-america'
 
 const el = (id) => document.getElementById(id);
 const canvas = el('globe');
+const glCanvasEl = el('globe-gl');
 const video = el('video');
 const stage = el('stage');
 const feedback = el('feedback');
 const gestureStrip = el('gesture-strip');
 const dwellHintChip = el('dwell-hint-chip');
 const hoverReadout = el('hover-readout');
+const perfPill = el('perf-pill');
+const cameraReachBox = el('camera-reach-box');
+const settingsBtn = el('btn-settings');
+const settingsSheet = el('settings-sheet');
+const settingsCloseBtn = el('settings-close');
+const settingsResetBtn = el('settings-reset');
+const settingsDiag = el('settings-diag');
+const setRotateInput = el('set-rotate');
+const setZoomInput = el('set-zoom');
+const setPinchInput = el('set-pinch');
+const setReachInput = el('set-reach');
+const valRotate = el('val-rotate');
+const valZoom = el('val-zoom');
+const valPinch = el('val-pinch');
+const valReach = el('val-reach');
 const gestureToolbar = el('gesture-toolbar');
 const hud = document.querySelector('.hud-top');
 const bottomControls = el('bottom-controls');
@@ -122,16 +145,17 @@ function loadDwellMs() {
   return 2000;
 }
 
+let userSettings = loadUserSettings();
 let dwellMs = loadDwellMs();
 let activeCalibration = loadSavedCalibration() ?? CALIBRATION_PRESETS.default;
-const airController = new AirExploreController(buildCalibratedSettings(activeCalibration));
-const tabletController = new TabletCameraController(buildCalibratedSettings(activeCalibration));
+const airController = new AirExploreController(applyPinchSensitivity(buildCalibratedSettings(activeCalibration), userSettings.pinchSensitivity));
+const tabletController = new TabletCameraController(applyPinchSensitivity(buildCalibratedSettings(activeCalibration), userSettings.pinchSensitivity));
 const calibrator = new HandCalibrator();
 
 function defaultDiameter() {
-  if (window.innerWidth <= 0 || window.innerHeight <= 0) return 0.72;
+  if (window.innerWidth <= 0 || window.innerHeight <= 0) return 0.78;
   const aspect = window.innerWidth / window.innerHeight;
-  return aspect < 1 ? clamp(aspect * 0.76, 0.44, 0.68) : 0.74;
+  return aspect < 1 ? clamp(aspect * 0.86, 0.56, 0.78) : 0.80;
 }
 
 const initialView = orientationForLatLon(-24, 145);
@@ -216,8 +240,49 @@ const isMobile = isMobileDevice();
 if (typeof document !== 'undefined') {
   document.body.classList.toggle('is-mobile', isMobile);
 }
-const DETECT_INTERVAL_MS = isMobile ? 50 : 0; // ~20Hz max inference on phones/tablets
 const PULSE_INTERVAL_MS = isMobile ? 110 : 55; // low-cost marker pulse when globe is idle
+
+// AR-Games-style pacing, frame ticket, adaptive quality & opt-in ?perf=1 diagnostics
+const showPerfHud = typeof window !== 'undefined'
+  && new URLSearchParams(window.location.search).has('perf');
+const detectPacer = inlinePacer(isMobile ? 15 : 24);
+let frameTicket = null;
+const perfStats = {
+  delegate: '—',
+  cameraInfo: '—',
+  modelMs: 0,
+  fps: 0,
+  numHands: isMobile ? 2 : 2,
+  grade: 0,
+  slowSeconds: 0,
+  lastHudAt: 0,
+  lastFrameAt: 0,
+};
+if (typeof window !== 'undefined') {
+  window.__globePerf = perfStats;
+  if (showPerfHud && perfPill) perfPill.hidden = false;
+}
+
+function updatePerfHud(now) {
+  const dpr = renderer ? renderer.renderRatio.toFixed(2) : '—';
+  const summary = cameraActive
+    ? `${Math.round(perfStats.fps)}fps · ${perfStats.delegate} · ${Math.round(perfStats.modelMs)}ms · h${perfStats.numHands} · dpr${dpr} g${perfStats.grade} · ${perfStats.cameraInfo}`
+    : `Camera idle · dpr${dpr}`;
+  if (settingsDiag && !settingsSheet.hidden) settingsDiag.textContent = summary;
+  if (!showPerfHud || !perfPill || now - perfStats.lastHudAt < 250) return;
+  perfStats.lastHudAt = now;
+  perfPill.textContent = summary;
+}
+
+async function syncLandmarkerHands() {
+  if (!landmarker?.setOptions) return;
+  const targetHands = isTabletCamera() ? 1 : 2;
+  if (perfStats.numHands === targetHands) return;
+  try {
+    await landmarker.setOptions({ numHands: targetHands });
+    perfStats.numHands = targetHands;
+  } catch { /* ignore if backend does not support live option updates */ }
+}
 
 // Pointer drag state (with velocity tracking for smooth inertia)
 let pointerDown = false;
@@ -334,11 +399,48 @@ function updateAirCursorUI(cursor, hint = '') {
   }
 }
 
-function updateProfileUI() {
-  profileName.textContent = activeCalibration?.label ?? 'Standard hand';
-  const config = buildCalibratedSettings(activeCalibration);
+function applyUserSettings(persist = true) {
+  if (persist) userSettings = saveUserSettings(userSettings);
+  const config = applyPinchSensitivity(buildCalibratedSettings(activeCalibration), userSettings.pinchSensitivity);
   airController.setConfig(config);
   tabletController.setConfig(config);
+  const mx = userSettings.reachMargin;
+  const my = Math.max(0.04, mx - 0.02);
+  // Desktop standard camera applies a gentler margin unless explicitly increased
+  airController.setTuning({
+    edgeMarginX: isMobile || mx !== DEFAULT_USER_SETTINGS.reachMargin ? mx * 0.75 : 0,
+    edgeMarginY: isMobile || mx !== DEFAULT_USER_SETTINGS.reachMargin ? my * 0.75 : 0,
+  });
+  tabletController.setTuning({
+    edgeMarginX: mx,
+    edgeMarginY: my,
+    rotateScale: userSettings.rotateSensitivity,
+  });
+  if (setRotateInput) setRotateInput.value = String(userSettings.rotateSensitivity);
+  if (setZoomInput) setZoomInput.value = String(userSettings.zoomSensitivity);
+  if (setPinchInput) setPinchInput.value = String(userSettings.pinchSensitivity);
+  if (setReachInput) setReachInput.value = String(userSettings.reachMargin);
+  if (valRotate) valRotate.textContent = `${userSettings.rotateSensitivity.toFixed(1)}×`;
+  if (valZoom) valZoom.textContent = `${userSettings.zoomSensitivity.toFixed(1)}×`;
+  if (valPinch) valPinch.textContent = `${userSettings.pinchSensitivity.toFixed(2).replace(/0$/, '')}×`;
+  if (valReach) valReach.textContent = `${Math.round(userSettings.reachMargin * 100)}%`;
+  if (cameraReachBox) {
+    cameraReachBox.style.inset = `${Math.round(my * 100)}% ${Math.round(mx * 100)}%`;
+    cameraReachBox.hidden = settingsSheet.hidden || !cameraActive;
+  }
+}
+
+function setSettingsOpen(open) {
+  settingsSheet.hidden = !open;
+  settingsBtn.setAttribute('aria-expanded', String(open));
+  settingsBtn.classList.toggle('active', open);
+  if (cameraReachBox) cameraReachBox.hidden = !open || !cameraActive;
+  if (open) updatePerfHud(performance.now());
+}
+
+function updateProfileUI() {
+  profileName.textContent = activeCalibration?.label ?? 'Standard hand';
+  applyUserSettings(false);
 }
 
 function updateModeButtons() {
@@ -974,7 +1076,7 @@ function findInteractiveAtViewport(vx, vy) {
 
 function isOverUiOverlay(vx, vy) {
   const hit = document.elementFromPoint(vx, vy);
-  return Boolean(hit?.closest('#panel, .hud-top, .gesture-toolbar, .region-dock, .calibration-overlay'));
+  return Boolean(hit?.closest('#panel, #settings-sheet, .hud-top, .gesture-toolbar, .region-dock, .calibration-overlay'));
 }
 
 function findStickyControl(vx, vy, padding) {
@@ -1095,6 +1197,9 @@ function updateTabletPointer(now) {
 function stopCamera() {
   cameraGeneration += 1;
   clearExploreTimers();
+  frameTicket?.stop();
+  frameTicket = null;
+  detectPacer.reset();
   stream?.getTracks().forEach((track) => track.stop());
   stream = undefined;
   if (landmarker) landmarker.close();
@@ -1103,10 +1208,15 @@ function stopCamera() {
   lastDetectAt = 0;
   lastCameraFrameAt = 0;
   wasCamMoving = false;
+  perfStats.delegate = '—';
+  perfStats.modelMs = 0;
+  perfStats.slowSeconds = 0;
   video.srcObject = null;
   video.hidden = true;
   latestFrame = emptyFrame;
   hideAirCursor();
+  if (cameraReachBox) cameraReachBox.hidden = true;
+  if (settingsDiag && !settingsSheet.hidden) settingsDiag.textContent = 'Camera idle';
   if (isTabletCamera()) resetTabletPointer();
   updateModeButtons();
 }
@@ -1156,15 +1266,40 @@ function cameraLoop(now) {
     const frameStep = lastCameraFrameAt ? Math.min(50, now - lastCameraFrameAt) / 1000 : 0;
     lastCameraFrameAt = now;
 
-    if (tablet && now - lastDetectAt >= TABLET_TRACKING_TIMEOUT_MS && tabletController.cursor) {
+    const rawFrameMs = perfStats.lastFrameAt ? now - perfStats.lastFrameAt : 0;
+    perfStats.lastFrameAt = now;
+    if (rawFrameMs > 0 && rawFrameMs < 500) {
+      perfStats.fps += (1000 / rawFrameMs - perfStats.fps) * 0.1;
+      if (isMobile) {
+        if (rawFrameMs > 48) {
+          perfStats.slowSeconds += rawFrameMs / 1000;
+          const next = nextQualityGrade(perfStats.grade, perfStats.slowSeconds);
+          if (next !== perfStats.grade) {
+            perfStats.grade = next;
+            perfStats.slowSeconds = 0;
+            renderer?.setQualityGrade(next);
+          }
+        } else {
+          perfStats.slowSeconds = Math.max(0, perfStats.slowSeconds - rawFrameMs / 2000);
+        }
+      }
+    }
+
+    const trackingTimeout = Math.max(TABLET_TRACKING_TIMEOUT_MS, perfStats.modelMs * 2 + 120);
+    if (tablet && now - lastDetectAt >= trackingTimeout && tabletController.cursor) {
       needsDraw = hoveredCountryId !== null;
       resetTabletPointer();
     }
 
-    if (video.readyState >= 2 && video.currentTime !== lastVideoTime && now - lastDetectAt >= DETECT_INTERVAL_MS) {
+    if (detectPacer.due(now) && (frameTicket ? frameTicket.take() : (video.readyState >= 2 && video.currentTime !== lastVideoTime))) {
       lastVideoTime = video.currentTime;
       lastDetectAt = now;
-      latestFrame = cameraFrame(landmarker.detectForVideo(video, now), video.videoWidth, video.videoHeight, now);
+      const t0 = performance.now();
+      const detection = landmarker.detectForVideo(video, now);
+      const modelMs = performance.now() - t0;
+      detectPacer.finish(t0, modelMs);
+      perfStats.modelMs = perfStats.modelMs ? perfStats.modelMs * 0.8 + modelMs * 0.2 : modelMs;
+      latestFrame = cameraFrame(detection, video.videoWidth, video.videoHeight, now);
       needsDraw ||= !tablet || calibrating;
 
       if (calibrating) {
@@ -1242,14 +1377,14 @@ function cameraLoop(now) {
           dwellGraceAt = 0;
         }
 
-        // Drive smooth targets (lerped at full 60fps below) — completely frozen while on the panel/HUD.
+        // Drive smooth dt-normalized targets — scaled by user Rotate/Zoom sensitivity, locked while over UI.
         if (res.rotate && !overUi && !overUiBefore && !uiTarget) {
-          camTarget.yaw = wrapYaw(camTarget.yaw + res.rotate.dx * 1.55);
-          camTarget.pitch = clamp(camTarget.pitch + res.rotate.dy * 1.25, MIN_PITCH, MAX_PITCH);
+          camTarget.yaw = wrapYaw(camTarget.yaw + res.rotate.dx * 1.85 * userSettings.rotateSensitivity);
+          camTarget.pitch = clamp(camTarget.pitch + res.rotate.dy * 1.45 * userSettings.rotateSensitivity, MIN_PITCH, MAX_PITCH);
         }
 
         if (res.zoomDelta && !overUi && !overUiBefore) {
-          camTarget.diameter = clamp(camTarget.diameter + res.zoomDelta * 1.25, 0.26, 2.80);
+          camTarget.diameter = clamp(camTarget.diameter + res.zoomDelta * 1.65 * userSettings.zoomSensitivity, 0.26, 2.80);
         }
 
         let cursorHint = '';
@@ -1381,9 +1516,13 @@ function cameraLoop(now) {
       const pitchDiff = camTarget.pitch - exploreState.pitch;
       const diamDiff = camTarget.diameter - exploreState.diameter;
       if (Math.abs(yawDiff) > 0.0005 || Math.abs(pitchDiff) > 0.0005 || Math.abs(diamDiff) > 0.0005) {
-        exploreState.yaw = wrapYaw(exploreState.yaw + yawDiff * 0.22);
-        exploreState.pitch = clamp(exploreState.pitch + pitchDiff * 0.22, MIN_PITCH, MAX_PITCH);
-        exploreState.diameter = clamp(exploreState.diameter + diamDiff * 0.20, 0.26, 2.80);
+        // dt-normalized smoothing so 30fps tablets feel just as snappy & close as 60fps laptops!
+        const dtSec = frameStep > 0 ? frameStep : 1 / 60;
+        const rotAlpha = 1 - Math.exp(-dtSec * 16);
+        const zoomAlpha = 1 - Math.exp(-dtSec * 14);
+        exploreState.yaw = wrapYaw(exploreState.yaw + yawDiff * rotAlpha);
+        exploreState.pitch = clamp(exploreState.pitch + pitchDiff * rotAlpha, MIN_PITCH, MAX_PITCH);
+        exploreState.diameter = clamp(exploreState.diameter + diamDiff * zoomAlpha, 0.26, 2.80);
         isMoving = true;
         needsDraw = true;
       }
@@ -1398,6 +1537,7 @@ function cameraLoop(now) {
     wasCamMoving = isMoving;
 
     if (needsDraw) draw(isMoving || (tablet && pointerDown));
+    updatePerfHud(now);
     loopRaf = requestAnimationFrame(cameraLoop);
   } catch (error) {
     stopCamera();
@@ -1423,19 +1563,28 @@ async function startCamera() {
       return;
     }
     stream = opened;
-    const model = await loadHandLandmarker({ isMobile });
+    const targetHands = isTabletCamera() ? 1 : 2;
+    const { landmarker: model, delegate } = await loadHandLandmarker({ isMobile, numHands: targetHands });
     if (attempt !== cameraGeneration) {
       model.close();
       return;
     }
     landmarker = model;
+    perfStats.delegate = delegate;
+    perfStats.numHands = targetHands;
+    detectPacer.reset();
     video.srcObject = stream;
     await video.play();
     if (attempt !== cameraGeneration) return;
+    perfStats.cameraInfo = await tuneCameraExposure(stream);
+    frameTicket?.stop();
+    frameTicket = cameraFrames(video);
     video.hidden = false;
     cameraActive = true;
     lastVideoTime = -1;
+    perfStats.lastFrameAt = 0;
     updateModeButtons();
+    if (cameraReachBox && !settingsSheet.hidden) cameraReachBox.hidden = false;
     if (!loadSavedCalibration()) openCalibration();
     loopRaf = requestAnimationFrame(cameraLoop);
   } catch (error) {
@@ -1488,11 +1637,13 @@ tabletCameraBtn.addEventListener('click', () => {
   airController.reset();
   syncCamTargets();
   updateModeButtons();
+  void syncLandmarkerHands();
   draw();
 });
 for (const button of tabletZoomButtons) {
   button.addEventListener('click', () => {
-    const factor = button.dataset.zoom === 'in' ? 1.25 : 0.8;
+    const step = 0.22 * userSettings.zoomSensitivity;
+    const factor = button.dataset.zoom === 'in' ? 1 + step : 1 / (1 + step);
     camTarget.diameter = clamp(camTarget.diameter * factor, 0.26, 2.80);
     if (!cameraActive) {
       exploreState.diameter = camTarget.diameter;
@@ -1500,6 +1651,28 @@ for (const button of tabletZoomButtons) {
     }
   });
 }
+settingsBtn.addEventListener('click', () => setSettingsOpen(settingsSheet.hidden));
+settingsCloseBtn.addEventListener('click', () => setSettingsOpen(false));
+settingsResetBtn.addEventListener('click', () => {
+  userSettings = { ...DEFAULT_USER_SETTINGS };
+  applyUserSettings(true);
+});
+setRotateInput.addEventListener('input', () => {
+  userSettings.rotateSensitivity = Number(setRotateInput.value);
+  applyUserSettings(true);
+});
+setZoomInput.addEventListener('input', () => {
+  userSettings.zoomSensitivity = Number(setZoomInput.value);
+  applyUserSettings(true);
+});
+setPinchInput.addEventListener('input', () => {
+  userSettings.pinchSensitivity = Number(setPinchInput.value);
+  applyUserSettings(true);
+});
+setReachInput.addEventListener('input', () => {
+  userSettings.reachMargin = Number(setReachInput.value);
+  applyUserSettings(true);
+});
 surpriseBtn.addEventListener('click', pickRandomCountry);
 
 soundToggleBtn.addEventListener('click', () => {
@@ -1599,7 +1772,8 @@ for (const btn of regionButtons) {
 // Keyboard shortcuts for effortless laptop/TV navigation
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  if (e.key === 'Escape' && !panel.hidden) closePanel();
+  if (e.key === 'Escape' && !settingsSheet.hidden) setSettingsOpen(false);
+  else if (e.key === 'Escape' && !panel.hidden) closePanel();
   else if (e.key === 'r' || e.key === 'R') recenterBtn.click();
   else if (e.key === 's' || e.key === 'S') pickRandomCountry();
   else if (e.key === 'ArrowLeft') { stopInertia(); exploreState.yaw = wrapYaw(exploreState.yaw + 0.14); draw(); }
@@ -1647,8 +1821,8 @@ canvas.addEventListener('pointermove', (e) => {
       canvas.classList.add('dragging');
       const rect = canvas.getBoundingClientRect();
       const scale = Math.max(180, rect.height * exploreState.diameter * 0.5);
-      const dyaw = dx / scale;
-      const dpitch = dy / scale;
+      const dyaw = (dx / scale) * userSettings.rotateSensitivity;
+      const dpitch = (dy / scale) * userSettings.rotateSensitivity;
       exploreState.yaw = wrapYaw(exploreState.yaw + dyaw);
       exploreState.pitch = clamp(exploreState.pitch + dpitch, MIN_PITCH, MAX_PITCH);
       if (tablet) syncCamTargets();
@@ -1720,7 +1894,8 @@ canvas.addEventListener('dblclick', (e) => {
 canvas.addEventListener('wheel', (e) => {
   if (activeMode !== 'explore' || !countriesGeoJson) return;
   e.preventDefault();
-  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  const step = 0.12 * userSettings.zoomSensitivity;
+  const factor = e.deltaY < 0 ? 1 + step : 1 / (1 + step);
   exploreState.diameter = clamp(exploreState.diameter * factor, 0.26, 2.80);
   draw(true);
   clearTimeout(wheelSettleTimer);
@@ -1816,7 +1991,7 @@ try {
   const maskW = isMobile ? 512 : 1024;
   const maskH = isMobile ? 256 : 512;
   const countryMask = buildRegionMask(countriesGeoJson, maskW, maskH);
-  renderer = new GlobeRenderer(canvas, texture, countryMask, { isMobile });
+  renderer = new GlobeRenderer(canvas, texture, countryMask, { isMobile, glCanvas: glCanvasEl });
   renderer.setGeoJson(countriesGeoJson, regionsGeoJson);
   updateProfileUI();
   updateDwellUI();
